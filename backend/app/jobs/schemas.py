@@ -24,6 +24,7 @@ class ReviewRequest(BaseModel):
     decision: Literal["approve", "reject"]
 
 class JobEvent(BaseModel):
+    actor: str | None = None
     status: JobStatus
     created_at: datetime
 
@@ -42,6 +43,8 @@ class Job(BaseModel):
     updated_at: datetime
     started_at: datetime | None
     reviewed_at: datetime | None
+    submitted_by: str | None = None
+    reviewed_by: str | None = None
 
 class JobDetail(Job):
     events: list[JobEvent]

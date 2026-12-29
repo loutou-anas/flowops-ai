@@ -6,7 +6,7 @@ import { listExecutions, runWorkflow, type Execution } from "./executionApi";
 const initialTicket = "My order ORD-1001 has not arrived yet. Can you check the delivery?";
 const readable = (value: string) => value.replaceAll("_", " ");
 
-export function ExecutionStudio({ workflows }: { workflows: Workflow[] }) {
+export function ExecutionStudio({ workflows,canRun }: { workflows: Workflow[];canRun:boolean }) {
   const [workflowId, setWorkflowId] = useState("");
   const [ticket, setTicket] = useState(initialTicket);
   const [runs, setRuns] = useState<Execution[]>([]);
@@ -39,7 +39,7 @@ export function ExecutionStudio({ workflows }: { workflows: Workflow[] }) {
 
   async function execute(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!chosen || ticket.trim().length < 8 || busy) return;
+    if (!canRun || !chosen || ticket.trim().length < 8 || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -70,15 +70,15 @@ export function ExecutionStudio({ workflows }: { workflows: Workflow[] }) {
         {error && <div className="message error" role="alert">{error}</div>}
         <form onSubmit={execute}>
           <label htmlFor="run-workflow">Workflow draft</label>
-          <select id="run-workflow" value={chosen} disabled={busy || !chosen} onChange={e => setWorkflowId(e.target.value)}>
+          <select id="run-workflow" value={chosen} disabled={!canRun || busy || !chosen} onChange={e => setWorkflowId(e.target.value)}>
             {!workflows.length && <option value="">Create a workflow first</option>}
             {workflows.map(w => <option value={w.id} key={w.id}>{w.name}</option>)}
           </select>
           <p className="muted">Choose a draft from the current workflow list page.</p>
           <label htmlFor="run-ticket">Fictional customer request</label>
-          <textarea id="run-ticket" rows={5} value={ticket} maxLength={2000} disabled={busy} onChange={e => setTicket(e.target.value)}/>
+          <textarea id="run-ticket" rows={5} value={ticket} maxLength={2000} disabled={!canRun || busy} onChange={e => setTicket(e.target.value)}/>
           <small className="counter">{ticket.length}/2000</small>
-          <button className="primary" type="submit" disabled={!chosen || ticket.trim().length < 8 || busy || loading}><Play size={17}/>{busy ? "Executing graph…" : "Run workflow"}</button>
+          <button className="primary" type="submit" disabled={!canRun || !chosen || ticket.trim().length < 8 || busy || loading}><Play size={17}/>{busy ? "Executing graph…" : "Run workflow"}</button>
         </form>
         <div className="note"><strong>Read-only simulation</strong><p>Only metadata, structured results and node outcomes are stored. No raw ticket is saved in the execution table. No business action is performed.</p></div>
       </section>

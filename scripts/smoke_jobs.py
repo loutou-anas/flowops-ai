@@ -1,15 +1,24 @@
 """Actual broker, worker, DB and review integration via HTTP. Retains labeled audit jobs."""
 import argparse
+import os
 import json
 import time
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 from uuid import uuid4
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs): return None
+
+urlopen=build_opener(ProxyHandler({}),NoRedirect()).open
+
 def run(base):
+    token=os.getenv("FLOWOPS_TOKEN")
+    if not token: raise SystemExit("Use smoke_phase4.py or provide a local admin FLOWOPS_TOKEN.")
+    if base not in {"http://127.0.0.1:5175","http://localhost:5175","http://frontend:5173"}: raise SystemExit("Local URLs only.")
     def call(path, method="GET", body=None, expect=200):
         req=Request(base+path,data=json.dumps(body).encode() if body is not None else None,
-                    method=method,headers={"Content-Type":"application/json"})
+                    method=method,headers={"Content-Type":"application/json", "Authorization":"Bearer "+token})
         try:
             with urlopen(req,timeout=15) as response:
                 assert response.status==expect,(response.status,expect)

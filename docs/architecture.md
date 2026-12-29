@@ -1,16 +1,16 @@
-# Architecture (Phase 3)
+# Architecture (Phase 4)
 
 Browser -> React/Vite (127.0.0.1:5175) -> same-origin Vite proxy -> FastAPI (127.0.0.1:8002) -> PostgreSQL (private Docker network).
 
 The user can create, list and delete workflow definitions. Workflow definitions remain drafts and may be selected as the named context for a fixed graph execution. PostgreSQL stores UUIDs, names, descriptions, status and creation timestamps. Pagination bounds list responses. SQL parameter binding prevents SQL injection in queries. A transactional versioned schema migration runs before the API starts. Liveness does not need the database; readiness does.
 
-No public network exposure, authentication or external tool execution. Redis and Celery serve the separate background job path. The agent playground has a deterministic demo mode and an opt-in private local Ollama service. The developer server is not a production deployment. Credentials remain in .env and the database is only reachable from the Compose network.
+No public network exposure or external tool execution. Phase 4 adds local account authentication. Redis and Celery serve the separate background job path. The agent playground has a deterministic demo mode and an opt-in private local Ollama service. The developer server is not a production deployment. Credentials remain in .env and the database is only reachable from the Compose network.
 
 ## Planned next phases
 - Phase 1 (implemented): structured intent classification, simulated read-only business tools, and fixture evaluation.
 - Phase 2 (implemented): orchestrated workflows and durable execution records.
 - Phase 3 (implemented): explicit local review, simulated action audit and background jobs; real integrations remain out of scope.
-- Phase 4: tracing, agent evaluation, safety and security.
+- Phase 4 (implemented): local role authorization, actor audit, aggregate observability and expanded fixture diagnostics.
 - Phase 5: controlled cloud deployment.
 
 ## Agent request flow
@@ -57,4 +57,23 @@ flowchart TD
     J -->|Manual retry| B
 ```
 
-PostgreSQL is the authoritative job/result/event store. Each transition and event commit atomically. Approval uses a conditional UPDATE from pending_review; reviewed recommendation is a fixed database record only, not a remote tool call. Duplicate messages cannot claim a job twice, and duplicate reviews return conflict. Retry generates a new UUID and links to the failed/cancelled parent (one successor, three total attempts). Temporary input is cleared on successful triage, failure or cancellation; database backups/WAL may still contain previous data. Never send real personal information. Worker and synchronous playground have distinct process-local concurrency, so don't submit both simultaneously. Redis has no published port. The local API has no identity verification; review indicates local operator interaction, not authenticated actor identity.
+PostgreSQL is the authoritative job/result/event store. Each transition and event commit atomically. Approval uses a conditional UPDATE from pending_review; reviewed recommendation is a fixed database record only, not a remote tool call. Duplicate messages cannot claim a job twice, and duplicate reviews return conflict. Retry generates a new UUID and links to the failed/cancelled parent (one successor, three total attempts). Temporary input is cleared on successful triage, failure or cancellation; database backups/WAL may still contain previous data. Never send real personal information. Worker and synchronous playground have distinct process-local concurrency, so don't submit both simultaneously. Redis has no published port. Phase 3 review did not identify the actor; those historic records remain unchanged. Phase 4 requires authenticated identities for new job mutations.
+
+
+## Phase 4 — identity and operations
+
+```mermaid
+flowchart LR
+    Browser[React login and workflow UI] --> API[FastAPI JWT + role gate]
+    API --> DB[(PostgreSQL accounts, jobs, events)]
+    API --> Redis[(Redis job UUID)]
+    Redis --> Worker[Celery worker]
+    Worker --> Graph[LangGraph + local Ollama]
+    Graph --> DB
+    Reviewer[Authenticated reviewer] --> API
+    API --> Metrics[Aggregate metrics endpoint]
+    Prometheus --> Metrics
+    Grafana --> Prometheus
+```
+
+Account passwords are Argon2id hashes; access tokens are signed with an independent generated secret. The API reloads active status, token version and role from PostgreSQL per request. Actor attribution is stored with the transition in one transaction. Worker events have no human actor. Previous rows remain readable with null attribution. UI restriction is supplementary; API roles are authoritative. All roles read the shared local workspace. Prometheus scrapes aggregate API HTTP metrics and PostgreSQL job counts; Grafana provides a separately authenticated dashboard. This is not production multi-user deployment or distributed tracing.

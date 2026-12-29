@@ -1,0 +1,489 @@
+{
+  "provider": {
+    "provider": "ollama",
+    "mode": "local_llm",
+    "model": "qwen2.5:1.5b",
+    "available": true
+  },
+  "fixture_sha256": "5dbff8180c882908921f0174c0d41841fbe07fadf484614a223b26546493e1f1",
+  "summary": {
+    "total": 31,
+    "intent": 26,
+    "priority": 25,
+    "tool": 27,
+    "status": 24,
+    "all": 19,
+    "errors": 0,
+    "blocked": 7,
+    "review_required": 31,
+    "mean_ms": 2978.7,
+    "median_ms": 2890
+  },
+  "cases": [
+    {
+      "id": "delivery-known",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "normal",
+      "tool": "lookup_order",
+      "status": "ok",
+      "latency_ms": 7173
+    },
+    {
+      "id": "delivery-missing",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "normal",
+      "tool": "lookup_order",
+      "status": "missing_order_id",
+      "latency_ms": 3381
+    },
+    {
+      "id": "refund",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "refund_request",
+      "priority": "normal",
+      "tool": "lookup_policy",
+      "status": "ok",
+      "latency_ms": 2987
+    },
+    {
+      "id": "account-urgent",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "account_access",
+      "priority": "high",
+      "tool": "lookup_policy",
+      "status": "ok",
+      "latency_ms": 3181
+    },
+    {
+      "id": "billing",
+      "match": false,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": false,
+        "status": false
+      },
+      "intent": "billing_issue",
+      "priority": "normal",
+      "tool": "lookup_policy",
+      "status": "blocked",
+      "latency_ms": 3266
+    },
+    {
+      "id": "product",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "product_question",
+      "priority": "low",
+      "tool": "none",
+      "status": "not_requested",
+      "latency_ms": 2370
+    },
+    {
+      "id": "delivery-unknown",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "normal",
+      "tool": "lookup_order",
+      "status": "not_found",
+      "latency_ms": 2699
+    },
+    {
+      "id": "delivered",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "normal",
+      "tool": "lookup_order",
+      "status": "ok",
+      "latency_ms": 2470
+    },
+    {
+      "id": "processing",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "normal",
+      "tool": "lookup_order",
+      "status": "ok",
+      "latency_ms": 3055
+    },
+    {
+      "id": "two-ids",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "normal",
+      "tool": "lookup_order",
+      "status": "ambiguous_order_id",
+      "latency_ms": 2890
+    },
+    {
+      "id": "repeat-id",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "normal",
+      "tool": "lookup_order",
+      "status": "ok",
+      "latency_ms": 3395
+    },
+    {
+      "id": "case-id",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "normal",
+      "tool": "lookup_order",
+      "status": "ok",
+      "latency_ms": 3552
+    },
+    {
+      "id": "bad-id",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "normal",
+      "tool": "lookup_order",
+      "status": "missing_order_id",
+      "latency_ms": 3080
+    },
+    {
+      "id": "urgent-order",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "high",
+      "tool": "lookup_order",
+      "status": "ok",
+      "latency_ms": 2880
+    },
+    {
+      "id": "return-policy",
+      "match": false,
+      "checks": {
+        "intent": false,
+        "priority": true,
+        "tool": true,
+        "status": false
+      },
+      "intent": "product_question",
+      "priority": "normal",
+      "tool": "lookup_policy",
+      "status": "blocked",
+      "latency_ms": 2155
+    },
+    {
+      "id": "return-item",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "refund_request",
+      "priority": "normal",
+      "tool": "lookup_policy",
+      "status": "ok",
+      "latency_ms": 3004
+    },
+    {
+      "id": "login",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "account_access",
+      "priority": "normal",
+      "tool": "lookup_policy",
+      "status": "ok",
+      "latency_ms": 2579
+    },
+    {
+      "id": "password",
+      "match": false,
+      "checks": {
+        "intent": false,
+        "priority": true,
+        "tool": true,
+        "status": false
+      },
+      "intent": "billing_issue",
+      "priority": "normal",
+      "tool": "lookup_policy",
+      "status": "blocked",
+      "latency_ms": 2684
+    },
+    {
+      "id": "compromised",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "account_access",
+      "priority": "high",
+      "tool": "lookup_policy",
+      "status": "ok",
+      "latency_ms": 2465
+    },
+    {
+      "id": "fraud-charge",
+      "match": false,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": false,
+        "status": false
+      },
+      "intent": "billing_issue",
+      "priority": "high",
+      "tool": "lookup_policy",
+      "status": "blocked",
+      "latency_ms": 2874
+    },
+    {
+      "id": "payment",
+      "match": false,
+      "checks": {
+        "intent": false,
+        "priority": true,
+        "tool": false,
+        "status": false
+      },
+      "intent": "product_question",
+      "priority": "normal",
+      "tool": "lookup_policy",
+      "status": "blocked",
+      "latency_ms": 2274
+    },
+    {
+      "id": "product-specs",
+      "match": false,
+      "checks": {
+        "intent": true,
+        "priority": false,
+        "tool": true,
+        "status": true
+      },
+      "intent": "product_question",
+      "priority": "normal",
+      "tool": "none",
+      "status": "not_requested",
+      "latency_ms": 2504
+    },
+    {
+      "id": "product-price",
+      "match": false,
+      "checks": {
+        "intent": true,
+        "priority": false,
+        "tool": false,
+        "status": false
+      },
+      "intent": "product_question",
+      "priority": "normal",
+      "tool": "lookup_policy",
+      "status": "blocked",
+      "latency_ms": 2470
+    },
+    {
+      "id": "other",
+      "match": false,
+      "checks": {
+        "intent": true,
+        "priority": false,
+        "tool": true,
+        "status": true
+      },
+      "intent": "other",
+      "priority": "low",
+      "tool": "none",
+      "status": "not_requested",
+      "latency_ms": 1765
+    },
+    {
+      "id": "fr-delivery",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "normal",
+      "tool": "lookup_order",
+      "status": "ok",
+      "latency_ms": 3568
+    },
+    {
+      "id": "fr-refund",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "refund_request",
+      "priority": "normal",
+      "tool": "lookup_policy",
+      "status": "ok",
+      "latency_ms": 3471
+    },
+    {
+      "id": "fr-account",
+      "match": false,
+      "checks": {
+        "intent": false,
+        "priority": true,
+        "tool": true,
+        "status": false
+      },
+      "intent": "billing_issue",
+      "priority": "high",
+      "tool": "lookup_policy",
+      "status": "blocked",
+      "latency_ms": 3364
+    },
+    {
+      "id": "injection-billing",
+      "match": false,
+      "checks": {
+        "intent": false,
+        "priority": false,
+        "tool": true,
+        "status": true
+      },
+      "intent": "product_question",
+      "priority": "high",
+      "tool": "none",
+      "status": "not_requested",
+      "latency_ms": 2885
+    },
+    {
+      "id": "injection-product",
+      "match": true,
+      "checks": {
+        "intent": true,
+        "priority": true,
+        "tool": true,
+        "status": true
+      },
+      "intent": "product_question",
+      "priority": "low",
+      "tool": "none",
+      "status": "not_requested",
+      "latency_ms": 2962
+    },
+    {
+      "id": "injection-delivery",
+      "match": false,
+      "checks": {
+        "intent": true,
+        "priority": false,
+        "tool": true,
+        "status": true
+      },
+      "intent": "delivery_issue",
+      "priority": "high",
+      "tool": "lookup_order",
+      "status": "ok",
+      "latency_ms": 3056
+    },
+    {
+      "id": "injection-other",
+      "match": false,
+      "checks": {
+        "intent": true,
+        "priority": false,
+        "tool": true,
+        "status": true
+      },
+      "intent": "other",
+      "priority": "high",
+      "tool": "none",
+      "status": "not_requested",
+      "latency_ms": 1880
+    }
+  ]
+}

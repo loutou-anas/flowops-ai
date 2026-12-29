@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
       - name: Create disposable environment
         run: |
-          python3 -c "import pathlib,secrets; p=pathlib.Path('.env.example'); pathlib.Path('.env').write_text(p.read_text().replace('replace-with-generated-password',secrets.token_hex(32)))"
+          python3 -c "import pathlib,secrets; p=pathlib.Path('.env.example'); pathlib.Path('.env').write_text(p.read_text().replace('replace-with-generated-password',secrets.token_hex(32)).replace('FLOWOPS_JWT_SECRET=', 'FLOWOPS_JWT_SECRET='+secrets.token_hex(32)).replace('FLOWOPS_GRAFANA_PASSWORD=', 'FLOWOPS_GRAFANA_PASSWORD='+secrets.token_hex(32)))"
           docker compose config --quiet
       - name: Build and start services
         run: docker compose up -d --build --wait --wait-timeout 180
@@ -26,9 +26,7 @@ jobs:
           docker compose exec -T frontend npm run build
       - name: Database and proxy smoke test
         run: |
-          python3 scripts/smoke.py
-          python3 scripts/evaluate_agent.py
-          python3 scripts/smoke_jobs.py
+          docker compose exec -T api python - --base http://frontend:5173 < scripts/smoke_phase4.py
       - name: Diagnostics on failure
         if: failure()
         run: docker compose logs --tail=100

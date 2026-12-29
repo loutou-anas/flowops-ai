@@ -1,14 +1,23 @@
 """Real API/database round trip via the proxy; retains a labeled demo execution audit record."""
 import argparse
+import os
 import json
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 from uuid import uuid4
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs): return None
+
+urlopen=build_opener(ProxyHandler({}),NoRedirect()).open
+
 def run(base):
+    token=os.getenv("FLOWOPS_TOKEN")
+    if not token: raise SystemExit("Use smoke_phase4.py or provide a local admin FLOWOPS_TOKEN.")
+    if base not in {"http://127.0.0.1:5175","http://localhost:5175","http://frontend:5173"}: raise SystemExit("Local URLs only.")
     def call(path, method="GET", body=None, expect=200):
         payload = json.dumps(body).encode() if body is not None else None
-        req = Request(base + path, data=payload, method=method, headers={"Content-Type": "application/json"})
+        req = Request(base + path, data=payload, method=method, headers={"Content-Type": "application/json", "Authorization":"Bearer "+token})
         with urlopen(req, timeout=12) as response:
             assert response.status == expect, response.status
             return json.load(response) if expect != 204 else None

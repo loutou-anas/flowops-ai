@@ -24,6 +24,7 @@ if (-not (Test-Path -LiteralPath '.env')) {
 } else {
     Write-Host 'Existing .env preserved.'
 }
+& "$PSScriptRoot/setup_auth.ps1"
 docker compose config --quiet
 if ($LASTEXITCODE -ne 0) { throw 'Invalid Compose configuration.' }
 Write-Host 'Setup complete. Run docker compose up -d --build --wait.'

@@ -1,3 +1,8 @@
+import os
+from unittest.mock import patch
+from app.auth.security import current_user
+from app.auth.schemas import User
+from uuid import UUID
 from datetime import datetime, timezone
 import unittest
 from uuid import uuid4
@@ -36,16 +41,21 @@ class FakeRepository:
 
 class APITests(unittest.TestCase):
     def setUp(self):
+        self.env = patch.dict(os.environ, {"FLOWOPS_JWT_SECRET":"a"*64})
+        self.env.start()
         self.repo = FakeRepository()
         app.dependency_overrides[get_repository] = lambda: self.repo
+        app.dependency_overrides[current_user] = lambda: User(id=UUID(int=1),username="test-admin",role="admin",active=True)
         self.client = TestClient(app)
 
     def tearDown(self):
+        self.env.stop()
         self.client.close()
+        app.dependency_overrides.pop(current_user,None)
         app.dependency_overrides.clear()
 
     def test_health(self):
-        self.assertEqual(self.client.get("/health").json()["version"], "0.4.0")
+        self.assertEqual(self.client.get("/health").json()["version"], "0.5.0")
 
     def test_ready(self):
         self.assertEqual(self.client.get("/ready").status_code, 200)

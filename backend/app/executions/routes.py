@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from ..agents.routes import ProviderDep, semaphore
 from ..agents.providers import ProviderInvalid, ProviderUnavailable
 from .graph import run_graph
+from ..auth.security import UserDep, WriterDep
 from .repository import ExecutionRepository, get_execution_repository
 from .schemas import Execution, ExecutionCreate, ExecutionPage, TraceStep
 
@@ -21,7 +22,7 @@ def unavailable():
 
 
 @router.get("", response_model=ExecutionPage)
-def list_executions(repo: RepoDep, limit: Annotated[int, Query(ge=1, le=50)] = 10,
+def list_executions(repo: RepoDep, user: UserDep, limit: Annotated[int, Query(ge=1, le=50)] = 10,
                     offset: Annotated[int, Query(ge=0, le=1000000)] = 0):
     try:
         return repo.list(limit, offset)
@@ -30,7 +31,7 @@ def list_executions(repo: RepoDep, limit: Annotated[int, Query(ge=1, le=50)] = 1
 
 
 @router.get("/{execution_id}", response_model=Execution)
-def get_execution(execution_id: UUID, repo: RepoDep):
+def get_execution(execution_id: UUID, repo: RepoDep, user: UserDep):
     try:
         row = repo.get(execution_id)
     except Exception:
@@ -41,7 +42,7 @@ def get_execution(execution_id: UUID, repo: RepoDep):
 
 
 @router.post("", response_model=Execution, status_code=201)
-def execute(data: ExecutionCreate, repo: RepoDep, provider: ProviderDep):
+def execute(data: ExecutionCreate, repo: RepoDep, provider: ProviderDep, user: WriterDep):
     # Share the playground semaphore; no concurrent provider calls in this API process.
     if not semaphore.acquire(blocking=False):
         raise HTTPException(429, detail="An agent request is already running. Try again later.")

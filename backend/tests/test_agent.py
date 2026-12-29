@@ -1,3 +1,6 @@
+from app.auth.security import current_user
+from app.auth.schemas import User
+from uuid import UUID
 from unittest import TestCase
 from unittest.mock import patch
 from fastapi.testclient import TestClient
@@ -12,10 +15,12 @@ class AgentTests(TestCase):
     def setUp(self):
         self.provider = DemoProvider()
         app.dependency_overrides[resolve_provider] = lambda: self.provider
+        app.dependency_overrides[current_user] = lambda: User(id=UUID(int=1),username="test-admin",role="admin",active=True)
         self.client = TestClient(app)
 
     def tearDown(self):
         self.client.close()
+        app.dependency_overrides.pop(current_user,None)
         app.dependency_overrides.pop(resolve_provider, None)
 
     def analyze(self, ticket):

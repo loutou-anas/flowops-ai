@@ -8,15 +8,26 @@ export type Workflow = {
 export type WorkflowPage = { items: Workflow[]; total: number; limit: number; offset: number };
 export type Health = { status: string; service: string; version: string };
 
+let accessToken: string | null = null;
+let onUnauthorized: (() => void) | undefined;
+export const setAccessToken = (token: string | null) => { accessToken = token; };
+export const setUnauthorizedHandler = (callback: (() => void) | undefined) => { onUnauthorized = callback; };
+
 export async function request<T>(path: string, options: RequestInit = {}, timeoutMs = 8000): Promise<T> {
+  const token = path.startsWith("/api/") && path !== "/api/v1/auth/login" ? accessToken : null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(path, {
       ...options,
-      headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers },
+      redirect: "error",
+      headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       signal: controller.signal,
     });
+    if (response.status === 401 && token && token === accessToken) {
+      accessToken = null;
+      onUnauthorized?.();
+    }
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
       throw new Error(typeof payload.detail === "string" ? payload.detail : `Request failed (${response.status}).`);

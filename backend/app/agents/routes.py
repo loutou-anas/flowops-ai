@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from .providers import Provider, ProviderUnavailable, ProviderInvalid, get_provider
 from .schemas import AgentStatus, TriageRequest, TriageResult
 from .tools import dispatch, recommend
+from ..auth.security import UserDep, WriterDep
 
 router = APIRouter(prefix="/api/v1/agents", tags=["agent playground"])
 semaphore = threading.BoundedSemaphore(1)
@@ -24,12 +25,12 @@ ProviderDep = Annotated[Provider, Depends(resolve_provider)]
 
 
 @router.get("/status", response_model=AgentStatus)
-def status(provider: ProviderDep):
+def status(provider: ProviderDep, user: UserDep):
     return provider.status()
 
 
 @router.post("/triage", response_model=TriageResult)
-def triage(data: TriageRequest, provider: ProviderDep):
+def triage(data: TriageRequest, provider: ProviderDep, user: WriterDep):
     if not semaphore.acquire(blocking=False):
         raise HTTPException(status_code=429, detail="An agent request is already running. Try again later.")
     started = time.monotonic()

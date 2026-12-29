@@ -1,90 +1,74 @@
 # FlowOps AI
-**A local-first AI agent and workflow automation engineering project.**
 
-Version 0.4.0 (Phase 3) adds Celery/Redis background jobs, an explicit human-review gate, bounded retries and a persisted state-transition audit. The previous synchronous execution studio and agent playground remain available for diagnostics. All actions are fictional simulations; approval records only a reviewed recommendation in PostgreSQL.
+**Local-first AI workflow automation with accountable human review.**
+
+Version 0.5.0 (Phase 4) adds signed short-lived access tokens, local role-based authorization, authenticated job actor audit, aggregate Prometheus metrics, an optional Grafana operations dashboard and a 31-case diagnostic suite.
+
+FlowOps combines FastAPI, PostgreSQL, LangGraph, Celery, Redis, React, Vite and optional Ollama CPU inference. All tools use fictional read-only data. Approval records a simulated reviewed recommendation; there are no external business actions.
 
 ## Windows quick start
 
-Requires Git, Docker Desktop running Linux containers, and PowerShell. No host Python, Node, GPU or AI account is needed.
+Requires Git, Docker Desktop (Linux containers), PowerShell. No host Python, Node, GPU or paid AI account required.
 
-Open PowerShell at this directory:
 ```powershell
-git init -b main
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_local.ps1
 docker compose up -d --build --wait
-docker compose ps
+docker compose exec api python -m app.auth.bootstrap
 ```
 
-Open http://127.0.0.1:5175. The API docs are at http://127.0.0.1:8002/docs. In the UI, create a draft, open Jobs & approvals, queue a fictional ticket, wait for pending review and approve or reject the simulation.
+Open http://127.0.0.1:5175 and sign in with a generated account. Store credentials privately. Swagger: http://127.0.0.1:8002/docs. Use Authorize with the access token from login to exercise protected endpoints. Existing Phase 3 installations must back up first; see [Phase 4 upgrade](docs/phase4.md).
 
-The script creates .env only if it is absent and generates a random database password. Never change the PostgreSQL password in a populated volume without a proper credential rotation. If ports conflict, edit FRONTEND_PORT/API_PORT in the local .env and update your browser URLs; the smoke script uses internal ports.
+## API and permissions
 
-## API
-
-| Method | Route | Function |
+| Method | Route | Access |
 |---|---|---|
-| GET | /health | API liveness |
-| GET | /ready | DB connectivity and schema readiness |
-| GET | /api/v1/workflows?limit=20&offset=0 | List drafts |
-| POST | /api/v1/workflows | Create draft with name, optional description |
-| DELETE | /api/v1/workflows/{id} | Delete draft |
-| GET | /api/v1/agents/status | Provider and model availability |
-| POST | /api/v1/agents/triage | Structured ticket analysis + safe read-only demo tool |
-| POST | /api/v1/executions | Run the fixed graph against a draft and save outcome |
-| GET | /api/v1/executions?limit=10&offset=0 | Paginated execution history |
-| GET | /api/v1/executions/{id} | Saved result, status and trace |
-| POST | /api/v1/jobs | Queue background analysis |
-| GET | /api/v1/jobs | Paginated jobs |
-| GET | /api/v1/jobs/{id} | Result and state history |
-| POST | /api/v1/jobs/{id}/review | Explicit approval or rejection |
-| POST | /api/v1/jobs/{id}/cancel | Cancel queued/running job |
-| POST | /api/v1/jobs/{id}/retry | New linked attempt with re-entered ticket |
+| GET | /health, /ready, /metrics | Local public health/aggregate telemetry |
+| POST | /api/v1/auth/login | Local credentials |
+| GET | /api/v1/auth/me | Any authenticated role |
+| GET | /api/v1/workflows | Any authenticated role |
+| POST | /api/v1/workflows | Admin, operator |
+| DELETE | /api/v1/workflows/{id} | Admin |
+| GET | /api/v1/agents/status | Any authenticated role |
+| POST | /api/v1/agents/triage | Admin, operator |
+| POST | /api/v1/executions | Admin, operator |
+| GET | /api/v1/executions, /api/v1/executions/{id} | Any authenticated role |
+| POST | /api/v1/jobs | Admin, operator |
+| GET | /api/v1/jobs, /api/v1/jobs/{id} | Any authenticated role |
+| POST | /api/v1/jobs/{id}/review | Admin, reviewer |
+| POST | /api/v1/jobs/{id}/cancel, /api/v1/jobs/{id}/retry | Admin, operator |
 
-## Tests
+All roles share one local workspace; no tenant or record-level isolation. Operator and reviewer are separate roles; admin can do both. No refresh token; sign in again on expiration or page reload.
+
+## Optional provider and monitoring
+
+Keep the Ollama overlay if you already installed the model. To start the core services, Ollama and dashboards:
+
+```powershell
+docker compose -f compose.yaml -f compose.ollama.yaml -f compose.observability.yaml up -d --build --wait
+```
+
+Prometheus: http://127.0.0.1:9095. Grafana: http://127.0.0.1:3005 (separate admin account, password generated in .env). Browse Dashboards > FlowOps > FlowOps AI — Operations. No monitoring service is necessary for core operation. See [Phase 4](docs/phase4.md) for evaluation commands.
+
+## Validation and release
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\smoke_local.ps1
-```
-
-The script runs 41 backend unit tests, 14 frontend API tests, frontend build and a create/list/delete smoke test through the proxy using PostgreSQL. In default demo mode it also verifies graph execution, persistent trace, safe tools and the audit record retained after deleting the temporary draft. The labeled smoke execution is retained. In Ollama mode, the synchronous graph inference check is manual. The new background smoke test exercises real queue, worker, review and audit with either provider, retaining two labeled jobs.
-
-## Release checkpoint
-
-```powershell
 git check-ignore .env
 git add .
 git diff --cached --check
 git status
-git commit -m "feat: add asynchronous workflow jobs and human review"
-git tag v0.4.0
+git commit -m "feat: add authenticated reviews, observability and evaluation"
+git tag v0.5.0
 ```
 
-Only tag after local validation. Create an empty GitHub repo without a README before adding a remote, then push. The CI workflow runs on pushes and pull requests; a green pipeline is not claimed until it actually passes.
+Only commit and tag after validation. The smoke script runs backend/frontend tests, a frontend build and authenticated integration through the real proxy and background worker, retaining labeled audited jobs and disabling temporary smoke accounts. CI uses deterministic demo mode. Standalone legacy smoke scripts require an admin token; use the Phase 4 smoke instead.
+
+## Operational boundaries
+
+Local development only. Use fictional tickets. Ports bind to loopback; PostgreSQL, Redis and Ollama are internal. JWT secrets and generated passwords stay private. Password reset invalidates tokens for that account; UI logout discards its in-memory token but does not revoke a copied token. Raw queued/running tickets are logically removed when the job terminates; backups/WAL may retain prior data. Crash-interrupted jobs may require cancel/manual retry. No distributed job reconciliation, production TLS, real authorization of business actions, or independent model accuracy claim. Monitoring is aggregate only, not distributed tracing. API counters reset on restart; persisted job counts are database-derived. Grafana has its own authentication and is not integrated with FlowOps roles.
 
 ## Shutdown and rollback
 
-```powershell
-docker compose down
-```
+Use the same Compose overlays and `down` without `-v` to preserve all volumes. Do not overwrite a populated .env, change the DB password casually, or delete database/model volumes. Migration 4 is forward-only; restore a verified pre-upgrade backup into a separate database/volume for rollback. See [Phase 4](docs/phase4.md). Older versions reject a newer schema.
 
-This stops containers and retains PostgreSQL data. Do not use `docker compose down -v` unless intentionally destroying disposable data. Stop services before reverting or modifying the schema. Schema migration 3 is forward-only; back up before upgrading. Older releases refuse unexpected schema versions. See [Phase 3](docs/phase3.md) before attempting rollback. Do not overwrite .env or delete volumes as part of a routine update.
-
-Rebuild after source changes: `docker compose up -d --build --wait`.
-
-## Scope and limitations
-
-Local development only; loopback ports and private database network. No authentication or tenant isolation, no production hardening, no automatic business actions, no paid API dependency. Executed results and bounded traces are stored, not the full raw ticket. Structured evidence may include a fictional order identifier. The isolated playground is not persisted. Background jobs temporarily hold fictional tickets in PostgreSQL while queued/running and clear them on completion, failure or cancellation. Redis receives only job IDs. Crash-interrupted jobs can be cancelled and retried with a newly entered ticket (three total attempts); there is no automatic reconciliation, authentication, real action integration or retention policy. Do not share credentials or expose these services publicly. Frontend build is a validation step; development server is the local demo. Python dependencies are pinned to the resolved Linux/Python 3.12 versions, and the frontend includes a package lock. Docker base images are version-tagged rather than pinned by digest.
-
-See [architecture](docs/architecture.md).
-
-## Agent playground
-
-The default provider is deliberately non-AI: deterministic fixture rules. Optional Ollama local inference is the real LLM path. See [Phase 1 upgrade and evaluation](docs/phase1.md).
-
-## Workflow execution
-
-See [Phase 2 upgrade, architecture and verification](docs/phase2.md).
-
-## Background jobs and review
-
-See [Phase 3 upgrade, security boundaries and acceptance tests](docs/phase3.md).
+[Architecture](docs/architecture.md) · [Validation](docs/validation.md) · [Phase 1](docs/phase1.md) · [Phase 2](docs/phase2.md) · [Phase 3](docs/phase3.md) · [Phase 4](docs/phase4.md)

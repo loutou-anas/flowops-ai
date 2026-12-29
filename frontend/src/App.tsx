@@ -6,9 +6,13 @@ import { AgentPlayground } from "./AgentPlayground";
 import { ExecutionStudio } from "./ExecutionStudio";
 import { JobStudio } from "./JobStudio";
 
+import type { User } from "./authApi";
+
 const PAGE_SIZE = 20;
 
-export function App() {
+export function App({user,onLogout}: {user:User;onLogout:()=>void}) {
+  const canRun=user.role!=="reviewer";
+  const canReview=user.role!=="operator";
   const [items, setItems] = useState<Workflow[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -45,7 +49,7 @@ export function App() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim() || busy) return;
+    if (!canRun || !name.trim() || busy) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -63,7 +67,7 @@ export function App() {
   }
 
   async function remove(item: Workflow) {
-    if (busy || !window.confirm(`Delete draft "${item.name}"?`)) return;
+    if (user.role !== "admin" || busy || !window.confirm(`Delete draft "${item.name}"?`)) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -90,7 +94,7 @@ export function App() {
           <a href="#executions"><Activity size={19} /> Executions</a>
           <a href="#jobs"><ShieldCheck size={19} /> Jobs & approvals</a>
         </nav>
-        <div className="sidebar-foot"><span className="env-dot" /> Local workspace <small>v0.4.0</small></div>
+        <div className="account-box"><strong>{user.username}</strong><span className="run-status job-approved">{user.role}</span><button className="secondary" onClick={onLogout}>Sign out</button></div><div className="sidebar-foot"><span className="env-dot" /> Local workspace <small>v0.5.0</small></div>
       </aside>
       <main>
         <header><div><p className="eyebrow">WORKSPACE / WORKFLOWS</p><h1>Workflow Studio</h1><p className="muted">Create and manage draft automation workflows.</p></div>
@@ -109,26 +113,27 @@ export function App() {
             {loading ? <p className="empty">Loading workflows…</p> : items.length === 0 ? (
               <div className="empty"><div className="empty-icon"><WorkflowIcon size={30}/></div><h3>No workflow drafts</h3><p>Create your first draft to get started.</p></div>
             ) : <ul className="workflow-list">
-              {items.map((item) => <li key={item.id}><div className="workflow-icon"><GitBranch size={21}/></div><div className="workflow-info"><strong>{item.name}</strong><p>{item.description || "No description"}</p><small>{new Date(item.created_at).toLocaleDateString()}</small></div><span className="draft">Draft</span><button className="icon-button" disabled={disabled} aria-label={`Delete ${item.name}`} onClick={() => void remove(item)}><Trash2 size={18}/></button></li>)}
+              {items.map((item) => <li key={item.id}><div className="workflow-icon"><GitBranch size={21}/></div><div className="workflow-info"><strong>{item.name}</strong><p>{item.description || "No description"}</p><small>{new Date(item.created_at).toLocaleDateString()}</small></div><span className="draft">Draft</span><button className="icon-button" disabled={disabled || user.role !== "admin"} aria-label={`Delete ${item.name}`} onClick={() => void remove(item)}><Trash2 size={18}/></button></li>)}
             </ul>}
             <div className="pagination"><span>{total ? `${offset+1}–${Math.min(offset+PAGE_SIZE,total)} of ${total}` : "0 drafts"}</span><div><button className="icon-button" aria-label="Previous page" disabled={disabled || offset === 0} onClick={() => void load(offset-PAGE_SIZE)}><ArrowLeft size={18}/></button><button className="icon-button" aria-label="Next page" disabled={disabled || offset+PAGE_SIZE >= total} onClick={() => void load(offset+PAGE_SIZE)}><ArrowRight size={18}/></button></div></div>
           </section>
           <section className="panel create">
             <div className="panel-heading"><div><h2>Create workflow</h2><p className="muted">Save an automation definition.</p></div></div>
             <form onSubmit={submit}>
+              {!canRun && <p className="muted">Reviewer access: view existing drafts and review jobs.</p>}
               <label htmlFor="name">Workflow name</label>
-              <input id="name" value={name} maxLength={80} required placeholder="Customer support triage" onChange={(e) => setName(e.target.value)}/>
+              <input id="name" disabled={!canRun} value={name} maxLength={80} required placeholder="Customer support triage" onChange={(e) => setName(e.target.value)}/>
               <label htmlFor="description">Description <span>Optional</span></label>
-              <textarea id="description" value={description} maxLength={400} rows={5} placeholder="Classify incoming support requests…" onChange={(e) => setDescription(e.target.value)}/>
+              <textarea id="description" disabled={!canRun} value={description} maxLength={400} rows={5} placeholder="Classify incoming support requests…" onChange={(e) => setDescription(e.target.value)}/>
               <small className="counter">{description.length}/400</small>
-              <button className="primary" disabled={disabled || !ready || !name.trim()} type="submit"><Plus size={18}/>{busy ? "Working…" : "Create draft"}</button>
+              <button className="primary" disabled={!canRun || disabled || !ready || !name.trim()} type="submit"><Plus size={18}/>{busy ? "Working…" : "Create draft"}</button>
             </form>
             <div className="note"><strong>Workflow drafts</strong><p>Run a draft in the execution studio using the fixed support triage graph.</p></div>
           </section>
         </div>
-        <AgentPlayground />
-        <ExecutionStudio workflows={items} />
-        <JobStudio workflows={items} />
+        <AgentPlayground canRun={canRun} />
+        <ExecutionStudio workflows={items} canRun={canRun} />
+        <JobStudio workflows={items} canRun={canRun} canReview={canReview} />
       </main>
     </div>
   );

@@ -6,7 +6,7 @@ import { cancelJob, getJob, listJobs, reviewJob, retryJob, submitJob, type Job, 
 const label = (value: string) => value.replaceAll("_", " ");
 const active = (job: Job | null) => job?.status === "queued" || job?.status === "running";
 
-export function JobStudio({ workflows }: { workflows: Workflow[] }) {
+export function JobStudio({ workflows,canRun,canReview }: { workflows: Workflow[];canRun:boolean;canReview:boolean }) {
   const [workflowId,setWorkflowId]=useState("");
   const [ticket,setTicket]=useState("My order ORD-1001 has not arrived yet. Can you check the delivery?");
   const [jobs,setJobs]=useState<Job[]>([]);
@@ -90,7 +90,7 @@ export function JobStudio({ workflows }: { workflows: Workflow[] }) {
   }
   function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
-    if(!chosen||ticket.trim().length<8)return;
+    if(!canRun||!chosen||ticket.trim().length<8)return;
     void action(()=>submitJob(chosen,ticket),"Background job submitted.",true);
   }
   const disabled=busy||loading;
@@ -111,14 +111,14 @@ export function JobStudio({ workflows }: { workflows: Workflow[] }) {
         <div className="panel-heading"><div><h2>Submit background job</h2><p className="muted">Celery worker · Redis queue · fixed support triage graph</p></div><Clock size={20}/></div>
         <form onSubmit={submit}>
           <label htmlFor="job-workflow">Workflow draft</label>
-          <select id="job-workflow" value={chosen} disabled={disabled||!chosen} onChange={e=>setWorkflowId(e.target.value)}>
+          <select id="job-workflow" value={chosen} disabled={!canRun||disabled||!chosen} onChange={e=>setWorkflowId(e.target.value)}>
             {!workflows.length&&<option value="">Create a workflow first</option>}
             {workflows.map(w=><option value={w.id} key={w.id}>{w.name}</option>)}
           </select>
           <label htmlFor="job-ticket">Fictional customer request</label>
-          <textarea id="job-ticket" value={ticket} maxLength={2000} rows={5} disabled={busy} onChange={e=>setTicket(e.target.value)}/>
+          <textarea id="job-ticket" value={ticket} maxLength={2000} rows={5} disabled={!canRun||busy} onChange={e=>setTicket(e.target.value)}/>
           <small className="counter">{ticket.length}/2000</small>
-          <button className="primary" disabled={disabled||!chosen||ticket.trim().length<8}><Play size={17}/>{busy?"Working…":"Queue job"}</button>
+          <button className="primary" disabled={!canRun||disabled||!chosen||ticket.trim().length<8}><Play size={17}/>{busy?"Working…":"Queue job"}</button>
         </form>
         <div className="note"><strong><ShieldCheck size={16}/> Local simulation only</strong><p>Ticket text is held temporarily in PostgreSQL while queued or running, then cleared on completion, failure or cancellation. Redis receives only a job identifier. No messages, refunds or account changes are sent.</p></div>
       </section>
@@ -128,6 +128,8 @@ export function JobStudio({ workflows }: { workflows: Workflow[] }) {
         <div className="agent-result">
           <div className="result-info"><strong>{selected.workflow_name}</strong><span>Attempt {selected.attempt}/3</span></div>
           <p className="run-id">{selected.id}</p>
+          <dl><div><dt>Submitted by</dt><dd>{selected.submitted_by??"Legacy / unavailable"}</dd></div>{selected.reviewed_at&&<div><dt>Reviewed by</dt><dd>{selected.reviewed_by??"Legacy / unavailable"}</dd></div>}</dl>
+          {selected.status==="pending_review"&&!canReview&&<p className="muted">Waiting for an authorized reviewer.</p>}
           {selected.retry_of&&<p className="run-id">Retry of {selected.retry_of}</p>}
           {isActive&&<div className="note"><strong>Background processing</strong><p>Selected job refreshes automatically. Cancellation prevents publication of a late result but cannot interrupt an in-flight model call.</p></div>}
           {selected.error&&<div className="message error">{selected.error}</div>}
@@ -137,16 +139,16 @@ export function JobStudio({ workflows }: { workflows: Workflow[] }) {
             {Object.entries(selected.result.tool.evidence).map(([key,value])=><div key={key}><dt>{label(key)}</dt><dd>{value}</dd></div>)}</dl>
             <div className="recommendation"><strong>Recommendation</strong><p>{selected.result.recommendation}</p></div>
           </>}
-          {selected.status==="pending_review"&&<div className="review-actions"><p className="muted">Approving records the reviewed recommendation in the demo audit only. It performs no real business action.</p>
+          {selected.status==="pending_review"&&canReview&&<div className="review-actions"><p className="muted">Approving records the reviewed recommendation in the demo audit only. It performs no real business action.</p>
             <button className="primary" disabled={disabled} onClick={()=>{if(window.confirm("Approve this simulated recommendation?"))void action(()=>reviewJob(selected.id,"approve"),"Simulated approval recorded.");}}><CheckCircle2 size={17}/> Approve simulation</button>
             <button className="secondary reject-button" disabled={disabled} onClick={()=>void action(()=>reviewJob(selected.id,"reject"),"Recommendation rejected. No action recorded.")}><XCircle size={17}/> Reject</button>
           </div>}
           {selected.status==="approved"&&<div className="message success">Simulated action recorded: reviewed recommendation. No external action performed.</div>}
           {selected.status==="rejected"&&<div className="note"><strong>Rejected</strong><p>No simulated action was authorized.</p></div>}
-          {isActive&&<button className="secondary reject-button" disabled={disabled} onClick={()=>{if(window.confirm("Cancel this job? Its pending input will be cleared."))void action(()=>cancelJob(selected.id),"Job cancelled.");}}>Cancel job</button>}
-          {(selected.status==="failed"||selected.status==="cancelled")&&selected.attempt<3&&selected.workflow_id&&<button className="secondary" disabled={disabled||ticket.trim().length<8} onClick={()=>{if(window.confirm("Retry with the current fictional ticket in the form?"))void action(()=>retryJob(selected.id,ticket),"New retry attempt submitted.",true);}}>Retry with ticket above</button>}
+          {isActive&&canRun&&<button className="secondary reject-button" disabled={disabled} onClick={()=>{if(window.confirm("Cancel this job? Its pending input will be cleared."))void action(()=>cancelJob(selected.id),"Job cancelled.");}}>Cancel job</button>}
+          {canRun&&(selected.status==="failed"||selected.status==="cancelled")&&selected.attempt<3&&selected.workflow_id&&<button className="secondary" disabled={disabled||ticket.trim().length<8} onClick={()=>{if(window.confirm("Retry with the current fictional ticket in the form?"))void action(()=>retryJob(selected.id,ticket),"New retry attempt submitted.",true);}}>Retry with ticket above</button>}
           <h3>State history</h3>
-          <ol className="trace-list">{selected.events.map((event,i)=><li key={i}><div><strong>{label(event.status)}</strong><span>{new Date(event.created_at).toLocaleTimeString()}</span></div></li>)}</ol>
+          <ol className="trace-list">{selected.events.map((event,i)=><li key={i}><div><strong>{label(event.status)}</strong><span>{new Date(event.created_at).toLocaleTimeString()}</span></div>{event.actor&&<p>Actor: {event.actor}</p>}</li>)}</ol>
           {!!selected.trace.length&&<><h3>Graph trace</h3><ol className="trace-list">{selected.trace.map((step,i)=><li key={i}><div><strong>{label(step.node)}</strong><span className={`trace-${step.status}`}>{step.status} · {step.duration_ms} ms</span></div><p>{step.detail}</p></li>)}</ol></>}
         </div>}
       </section>

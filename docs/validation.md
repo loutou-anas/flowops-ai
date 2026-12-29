@@ -37,3 +37,12 @@ These are software and deterministic fixture checks, not independent LLM perform
 - Unit tests cover duplicate deliveries, failed model/queue, cancellation during inference, bounded retry chain, input validation and state conflicts.
 - Check schema migration 3 preserves the prior workflow and execution rows. Inspect worker logs and Redis ping.
 - Use fictional data only; local review is not authenticated. A process/broker/DB interruption can leave queued/running job; cancel and explicitly retry. Do not claim exactly-once execution or automatic crash recovery.
+
+
+## Phase 4 authoring verification
+
+- 52 backend unit/contract tests passed, including 31 deterministic fixture scenarios in a parameterized test, role denial, token validation/revocation, actor attribution, rate limit and metric label privacy.
+- 17 frontend API tests and TypeScript/Vite production build passed.
+- PostgreSQL-compatible PGlite SQL integration passed: migrate populated schema v3 to v4; preserve legacy actor nulls; create/reset/disable accounts; submit, claim, approve/reject, cancel/retry; actor attribution and aggregate metrics.
+- YAML and dashboard JSON parse; ZIP overlay includes only modified/new project files.
+- Docker Desktop, Redis/Celery integration with real Ollama, actual PostgreSQL container, Grafana/Prometheus image startup, PowerShell scripts and GitHub Actions still need local verification. No real LLM score claimed for the expanded suite.

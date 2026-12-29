@@ -11,7 +11,7 @@ const examples = [
 
 const readable = (value: string) => value.replaceAll("_", " ");
 
-export function AgentPlayground() {
+export function AgentPlayground({canRun}: {canRun:boolean}) {
   const [status, setStatus] = useState<Status | null>(null);
   const [ticket, setTicket] = useState(examples[0].ticket);
   const [result, setResult] = useState<Result | null>(null);
@@ -34,7 +34,7 @@ export function AgentPlayground() {
 
   async function analyze(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || ticket.trim().length < 8 || !status?.available) return;
+    if (!canRun || busy || ticket.trim().length < 8 || !status?.available) return;
     setBusy(true);
     setError("");
     setResult(null);
@@ -61,12 +61,12 @@ export function AgentPlayground() {
     <div className="content-grid agent-grid">
       <section className="panel">
         <div className="panel-heading"><div><h2>Ticket</h2><p className="muted">Use fictional customer requests only.</p></div></div>
-        <div className="examples">{examples.map(example => <button type="button" className="secondary" key={example.label} disabled={busy} onClick={() => {setTicket(example.ticket); setResult(null);}}>{example.label}</button>)}</div>
+        <div className="examples">{examples.map(example => <button type="button" className="secondary" key={example.label} disabled={!canRun || busy} onClick={() => {setTicket(example.ticket); setResult(null);}}>{example.label}</button>)}</div>
         <form onSubmit={analyze}>
           <label htmlFor="agent-ticket">Customer request</label>
-          <textarea id="agent-ticket" rows={7} maxLength={2000} required minLength={8} value={ticket} disabled={busy} onChange={event => {setTicket(event.target.value);setResult(null);}}/>
+          <textarea id="agent-ticket" rows={7} maxLength={2000} required minLength={8} value={ticket} disabled={!canRun || busy} onChange={event => {setTicket(event.target.value);setResult(null);}}/>
           <small className="counter">{ticket.length}/2000</small>
-          <button className="primary" disabled={busy || !status?.available || ticket.trim().length < 8} type="submit"><BrainCircuit size={18}/>{busy ? "Analyzing… (local CPU may take a minute)" : "Analyze ticket"}</button>
+          <button className="primary" disabled={!canRun || busy || !status?.available || ticket.trim().length < 8} type="submit"><BrainCircuit size={18}/>{busy ? "Analyzing… (local CPU may take a minute)" : "Analyze ticket"}</button>
         </form>
         <div className="note"><strong><ShieldCheck size={16}/> Human review required</strong><p>Tools read fabricated order data and demo policies. No refunds, emails or account changes are performed.</p></div>
       </section>

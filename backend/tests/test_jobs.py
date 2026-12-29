@@ -1,3 +1,6 @@
+from app.auth.security import current_user
+from app.auth.schemas import User
+from uuid import UUID
 from datetime import datetime, timezone
 from unittest import TestCase
 from unittest.mock import patch
@@ -14,22 +17,22 @@ class MemoryJobs:
         self.workflow_id = uuid4()
         self.rows = {}
         self.tickets = {}
-    def _new(self, workflow_id,ticket,attempt=1,retry_of=None):
+    def _new(self, workflow_id,ticket,attempt=1,retry_of=None,actor=None):
         now=datetime.now(timezone.utc)
         row=dict(id=uuid4(),workflow_id=workflow_id,workflow_name="Support",
                  status="queued",attempt=attempt,retry_of=retry_of,result=None,trace=[],
                  error=None,simulated_action=None,created_at=now,updated_at=now,
-                 started_at=None,reviewed_at=None,events=[dict(status="queued",created_at=now)])
+                 started_at=None,reviewed_at=None,submitted_by=actor,reviewed_by=None,events=[dict(status="queued",created_at=now,actor=actor)])
         self.rows[row["id"]]=row
         self.tickets[row["id"]]=ticket
         return row
-    def create(self,workflow_id,ticket):
-        return self._new(workflow_id,ticket) if workflow_id==self.workflow_id else None
-    def change(self,job_id,status,**fields):
+    def create(self,workflow_id,ticket,actor=None):
+        return self._new(workflow_id,ticket,actor=actor) if workflow_id==self.workflow_id else None
+    def change(self,job_id,status,actor=None,**fields):
         row=self.rows[job_id]
         now=datetime.now(timezone.utc)
         row.update(status=status,updated_at=now,**fields)
-        row["events"].append(dict(status=status,created_at=now))
+        row["events"].append(dict(status=status,created_at=now,actor=actor))
         if status not in {"queued","running"}:
             self.tickets.pop(job_id,None)
         return row
@@ -44,19 +47,19 @@ class MemoryJobs:
     def publish_failure(self,job_id):
         if self.rows[job_id]["status"]=="queued":
             self.change(job_id,"failed",error="Queue publication failed.")
-    def review(self,job_id,decision):
+    def review(self,job_id,decision,actor=None):
         if not self.rows.get(job_id) or self.rows[job_id]["status"]!="pending_review": return None
         return self.change(job_id,"approved" if decision=="approve" else "rejected",
                            simulated_action="record_reviewed_recommendation" if decision=="approve" else None,
-                           reviewed_at=datetime.now(timezone.utc))
-    def cancel(self,job_id):
+                           reviewed_at=datetime.now(timezone.utc),reviewed_by=actor,actor=actor)
+    def cancel(self,job_id,actor=None):
         if not self.rows.get(job_id) or self.rows[job_id]["status"] not in {"queued","running"}: return None
-        return self.change(job_id,"cancelled")
-    def retry(self,job_id,ticket):
+        return self.change(job_id,"cancelled",actor=actor)
+    def retry(self,job_id,ticket,actor=None):
         row=self.rows.get(job_id)
         if not row or row["status"] not in {"failed","cancelled"} or row["attempt"]>=3 or any(r["retry_of"]==job_id for r in self.rows.values()):
             return None
-        return self._new(row["workflow_id"],ticket,row["attempt"]+1,job_id)
+        return self._new(row["workflow_id"],ticket,row["attempt"]+1,job_id,actor=actor)
     def list(self,limit,offset):
         return {"items":list(self.rows.values())[offset:offset+limit],"total":len(self.rows),"limit":limit,"offset":offset}
     def get(self,job_id):
@@ -66,10 +69,12 @@ class JobTests(TestCase):
     def setUp(self):
         self.repo=MemoryJobs()
         app.dependency_overrides[get_job_repository]=lambda:self.repo
+        app.dependency_overrides[current_user] = lambda: User(id=UUID(int=1),username="test-admin",role="admin",active=True)
         self.client=TestClient(app)
         self.publish=patch("app.jobs.routes.enqueue").start()
     def tearDown(self):
         self.client.close()
+        app.dependency_overrides.pop(current_user,None)
         app.dependency_overrides.pop(get_job_repository,None)
         patch.stopall()
     def submit(self):

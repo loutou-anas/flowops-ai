@@ -1,3 +1,6 @@
+from app.auth.security import current_user
+from app.auth.schemas import User
+from uuid import UUID
 from datetime import datetime, timezone
 from unittest import TestCase
 from unittest.mock import patch
@@ -47,10 +50,12 @@ class ExecutionTests(TestCase):
         self.provider = DemoProvider()
         app.dependency_overrides[get_execution_repository] = lambda: self.repo
         app.dependency_overrides[resolve_provider] = lambda: self.provider
+        app.dependency_overrides[current_user] = lambda: User(id=UUID(int=1),username="test-admin",role="admin",active=True)
         self.client = TestClient(app)
 
     def tearDown(self):
         self.client.close()
+        app.dependency_overrides.pop(current_user,None)
         app.dependency_overrides.pop(get_execution_repository, None)
         app.dependency_overrides.pop(resolve_provider, None)
 
@@ -119,13 +124,14 @@ class ExecutionTests(TestCase):
 
 class MigrationTests(TestCase):
     def test_valid_history(self):
-        self.assertEqual(pending_versions([]),[1,2,3])
-        self.assertEqual(pending_versions([1]),[2,3])
-        self.assertEqual(pending_versions([1,2]),[3])
-        self.assertEqual(pending_versions([1,2,3]),[])
+        self.assertEqual(pending_versions([]),[1,2,3,4])
+        self.assertEqual(pending_versions([1]),[2,3,4])
+        self.assertEqual(pending_versions([1,2]),[3,4])
+        self.assertEqual(pending_versions([1,2,3]),[4])
+        self.assertEqual(pending_versions([1,2,3,4]),[])
 
     def test_invalid_or_future_history(self):
-        for revisions in ([2],[1,3],[1,1],[1,2,3,4]):
+        for revisions in ([2],[1,3],[1,1],[1,2,3,4,5]):
             with self.subTest(revisions=revisions):
                 with self.assertRaises(RuntimeError):
                     pending_versions(revisions)

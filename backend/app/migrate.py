@@ -1,7 +1,7 @@
 """Ordered, transactional, forward-only PostgreSQL schema migrations."""
 from .db import connection
 
-VERSION = 3
+VERSION = 4
 MIGRATIONS = {
     1: (
         """CREATE TABLE workflows (
@@ -76,6 +76,21 @@ MIGRATIONS = {
         "CREATE INDEX jobs_created_at_idx ON jobs(created_at DESC,id)",
         "CREATE INDEX jobs_workflow_idx ON jobs(workflow_id)",
         "CREATE INDEX job_events_job_idx ON job_events(job_id,id)",
+    ),
+
+    4: (
+        """CREATE TABLE accounts (
+            id UUID PRIMARY KEY,
+            username VARCHAR(64) UNIQUE NOT NULL CHECK(username ~ '^[a-z0-9][a-z0-9_.-]*$'),
+            role VARCHAR(12) NOT NULL CHECK(role IN ('admin','operator','reviewer')),
+            password_hash TEXT NOT NULL,
+            active BOOLEAN NOT NULL DEFAULT true,
+            token_version INTEGER NOT NULL DEFAULT 1 CHECK(token_version>=1),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "ALTER TABLE jobs ADD COLUMN submitted_by VARCHAR(64) REFERENCES accounts(username)",
+        "ALTER TABLE jobs ADD COLUMN reviewed_by VARCHAR(64) REFERENCES accounts(username)",
+        "ALTER TABLE job_events ADD COLUMN actor VARCHAR(64) REFERENCES accounts(username)",
     ),
 }
 
