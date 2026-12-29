@@ -19,3 +19,13 @@ Not yet verified: actual Docker images/containers, PostgreSQL migration and quer
 - Phase 0 database migration unchanged; upgrade archive contains source files only.
 
 These are software and deterministic fixture checks, not independent LLM performance evidence. The authoring environment has no Docker or Ollama service, so the Compose overlay, actual local inference, PostgreSQL regression smoke test, and Windows commands must be validated on the target laptop. The Phase 0 HTTPX deprecation warning remains.
+
+## Phase 2 expectations
+
+- 31 backend tests covering previous behavior, LangGraph tool/skip/blocked paths, failed execution records, invalid requests, shared semaphore and schema history.
+- 10 frontend API client tests, TypeScript and Vite build.
+- Demo smoke test through real PostgreSQL: run, inspect, list, delete temporary draft, confirm execution survives with null workflow ID.
+- Local Ollama smoke: existing provider availability, workflow CRUD and execution list; run the fictional order ticket in the execution studio and refresh.
+- After upgrading a Phase 1 instance, confirm previously existing drafts remain and schema versions 1 and 2 exist.
+- Evidence and node logs are bounded; raw ticket text is intentionally not stored as a separate field. Fictional order references can appear in results.
+- Test reports do not establish real-world model accuracy or production readiness.

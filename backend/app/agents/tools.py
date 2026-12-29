@@ -18,12 +18,20 @@ ORDER_INTENTS = {"delivery_issue", "refund_request"}
 POLICY_TOPIC = {"delivery_issue": "shipping", "refund_request": "returns", "account_access": "account"}
 
 
+def tool_allowed(plan: Plan) -> bool:
+    return (
+        plan.tool == "none"
+        or (plan.tool == "lookup_order" and plan.intent in ORDER_INTENTS)
+        or (plan.tool == "lookup_policy" and plan.intent in POLICY_TOPIC)
+    )
+
+
 def dispatch(plan: Plan, ticket: str) -> ToolResult:
     if plan.tool == "none":
         return ToolResult(name="none", status="not_requested")
+    if not tool_allowed(plan):
+        return ToolResult(name=plan.tool, status="blocked")
     if plan.tool == "lookup_order":
-        if plan.intent not in ORDER_INTENTS:
-            return ToolResult(name=plan.tool, status="blocked")
         ids = sorted(set(match.upper() for match in ORDER_PATTERN.findall(ticket)))
         if not ids:
             return ToolResult(name=plan.tool, status="missing_order_id")

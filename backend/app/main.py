@@ -5,13 +5,15 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from .repository import WorkflowRepository, get_repository
 from .agents.routes import router as agent_router
+from .executions.routes import router as executions_router
 from .schemas import Workflow, WorkflowCreate, WorkflowPage
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 logger = logging.getLogger("flowops")
-app = FastAPI(title="FlowOps AI", version=VERSION, description="Local workflow registry and restricted support-ticket agent playground. No autonomous business actions.")
+app = FastAPI(title="FlowOps AI", version=VERSION, description="Local workflow registry, restricted support-ticket agent, LangGraph orchestration and execution history. No autonomous business actions.")
 Repo = Annotated[WorkflowRepository, Depends(get_repository)]
 app.include_router(agent_router)
+app.include_router(executions_router)
 
 
 @app.get("/health", tags=["system"])

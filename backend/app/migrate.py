@@ -1,17 +1,49 @@
-"""Versioned, transactional database foundation migration."""
+"""Ordered, transactional, forward-only PostgreSQL schema migrations."""
 from .db import connection
 
-VERSION = 1
-DDL = """
-CREATE TABLE workflows (
-    id UUID PRIMARY KEY,
-    name VARCHAR(80) NOT NULL CHECK (length(trim(name)) > 0),
-    description VARCHAR(400) NOT NULL DEFAULT '',
-    status VARCHAR(20) NOT NULL CHECK (status = 'draft'),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX workflows_created_at_idx ON workflows (created_at DESC, id);
-"""
+VERSION = 2
+MIGRATIONS = {
+    1: (
+        """CREATE TABLE workflows (
+            id UUID PRIMARY KEY,
+            name VARCHAR(80) NOT NULL CHECK (length(trim(name)) > 0),
+            description VARCHAR(400) NOT NULL DEFAULT '',
+            status VARCHAR(20) NOT NULL CHECK (status = 'draft'),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "CREATE INDEX workflows_created_at_idx ON workflows (created_at DESC, id)",
+    ),
+    2: (
+        """CREATE TABLE executions (
+            id UUID PRIMARY KEY,
+            workflow_id UUID REFERENCES workflows(id) ON DELETE SET NULL,
+            workflow_name VARCHAR(80) NOT NULL,
+            provider VARCHAR(10) NOT NULL CHECK (provider IN ('demo', 'ollama')),
+            mode VARCHAR(25) NOT NULL CHECK (mode IN ('deterministic_demo', 'local_llm')),
+            model VARCHAR(100),
+            status VARCHAR(12) NOT NULL CHECK (status IN ('running', 'completed', 'failed')),
+            result JSONB,
+            trace JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(trace) = 'array'),
+            error VARCHAR(200),
+            latency_ms INTEGER CHECK (latency_ms >= 0),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            finished_at TIMESTAMPTZ,
+            CHECK (
+                (status='running' AND finished_at IS NULL AND latency_ms IS NULL AND result IS NULL AND error IS NULL)
+                OR (status='completed' AND finished_at IS NOT NULL AND latency_ms IS NOT NULL AND result IS NOT NULL AND error IS NULL)
+                OR (status='failed' AND finished_at IS NOT NULL AND latency_ms IS NOT NULL AND result IS NULL AND error IS NOT NULL)
+            )
+        )""",
+        "CREATE INDEX executions_created_at_idx ON executions (created_at DESC, id)",
+        "CREATE INDEX executions_workflow_idx ON executions (workflow_id)",
+    ),
+}
+
+
+def pending_versions(applied: list[int]) -> list[int]:
+    if applied != list(range(1, len(applied) + 1)) or any(v > VERSION for v in applied):
+        raise RuntimeError("Unsupported schema history; inspect before migrating.")
+    return list(range(len(applied) + 1, VERSION + 1))
 
 
 def migrate() -> None:
@@ -23,17 +55,14 @@ def migrate() -> None:
                 applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
             )
         """)
-        current = conn.execute(
-            "SELECT MAX(version) AS version FROM schema_migrations"
-        ).fetchone()["version"]
-        if current is not None and current != VERSION:
-            raise RuntimeError("Unsupported schema version; inspect migrations before starting.")
-        if current is None:
-            for statement in DDL.split(";"):
-                if statement.strip():
-                    conn.execute(statement)
-            conn.execute("INSERT INTO schema_migrations(version) VALUES (%s)", (VERSION,))
-    print("Database schema is at version 1.", flush=True)
+        applied = [row["version"] for row in conn.execute(
+            "SELECT version FROM schema_migrations ORDER BY version"
+        ).fetchall()]
+        for version in pending_versions(applied):
+            for statement in MIGRATIONS[version]:
+                conn.execute(statement)
+            conn.execute("INSERT INTO schema_migrations(version) VALUES (%s)", (version,))
+    print(f"Database schema is at version {VERSION}.", flush=True)
 
 
 if __name__ == "__main__":

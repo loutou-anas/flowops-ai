@@ -18,6 +18,8 @@ services:
     build: ./backend
     environment:
       DB_HOST: db
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
       DB_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}

@@ -1,4 +1,4 @@
-"""Real API/database round trip via the frontend proxy; removes its test record."""
+"""Real API/database round trip via the proxy; retains a labeled demo execution audit record."""
 import argparse
 import json
 from urllib.request import Request, urlopen
@@ -17,15 +17,35 @@ def run(base):
         assert response.status == 200 and "FlowOps AI" in response.read().decode()
     assert call("/health")["status"] == "ok"
     assert call("/ready")["status"] == "ready"
+    agent = call("/api/v1/agents/status")
+    execution_id = None
     marker = "Smoke test " + str(uuid4())[:8]
     row = call("/api/v1/workflows", "POST", {"name": marker, "description": "Temporary test"}, 201)
     try:
         page = call("/api/v1/workflows?limit=20&offset=0")
         assert any(item["id"] == row["id"] and item["status"] == "draft" for item in page["items"])
+        assert isinstance(call("/api/v1/executions?limit=10&offset=0")["items"], list)
+        if agent["mode"] == "deterministic_demo":
+            execution = call("/api/v1/executions", "POST", {
+                "workflow_id": row["id"], "ticket": "My order ORD-1001 has not arrived."
+            }, 201)
+            execution_id = execution["id"]
+            assert execution["status"] == "completed"
+            assert execution["result"]["tool"]["status"] == "ok"
+            assert execution["result"]["requires_human_review"] is True
+            assert [step["node"] for step in execution["trace"]] == ["intake", "classify", "authorize", "tool", "recommend"]
+            assert "ticket" not in execution
+            assert call("/api/v1/executions/" + execution_id) == execution
+            assert any(item["id"] == execution_id for item in call("/api/v1/executions")["items"])
     finally:
         call("/api/v1/workflows/" + row["id"], "DELETE", expect=204)
     print("Passed: frontend proxy, liveness, readiness, database create/list/delete.")
-    agent = call("/api/v1/agents/status")
+    if execution_id:
+        persisted = call("/api/v1/executions/" + execution_id)
+        assert persisted["workflow_id"] is None and persisted["workflow_name"] == marker
+        print("Passed: LangGraph execution, trace, PostgreSQL history, retained audit after draft deletion.")
+    else:
+        print("Passed: execution history API. Run a real local LLM execution manually.")
     if agent["mode"] == "deterministic_demo":
         assert agent["available"] is True
         result = call("/api/v1/agents/triage", "POST", {"ticket": "My order ORD-1001 has not arrived."})

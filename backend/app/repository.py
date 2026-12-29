@@ -1,4 +1,4 @@
-"""Persist workflow definitions. No agent execution in Phase 0."""
+"""Persist workflow drafts and validate database readiness."""
 from uuid import UUID, uuid4
 from .db import connection
 from .schemas import WorkflowCreate
@@ -11,7 +11,8 @@ class WorkflowRepository:
                 "SELECT MAX(version) AS version FROM schema_migrations"
             ).fetchone()["version"]
             conn.execute("SELECT id FROM workflows LIMIT 0")
-            return version == 1
+            conn.execute("SELECT id FROM executions LIMIT 0")
+            return version == 2
 
     def list(self, limit: int, offset: int):
         with connection() as conn:

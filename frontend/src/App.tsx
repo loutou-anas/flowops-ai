@@ -3,6 +3,7 @@ import { Activity, ArrowLeft, ArrowRight, Database, GitBranch, Layers, Plus, Ref
 import { createWorkflow, deleteWorkflow, listWorkflows, request, type Health, type Workflow } from "./api";
 
 import { AgentPlayground } from "./AgentPlayground";
+import { ExecutionStudio } from "./ExecutionStudio";
 
 const PAGE_SIZE = 20;
 
@@ -85,8 +86,9 @@ export function App() {
           <a className="nav-active" href="#workflows"><Layers size={19} /> Workflows</a>
           <a href="#system"><Activity size={19} /> System status</a>
           <a href="#agent"><GitBranch size={19} /> Agent playground</a>
+          <a href="#executions"><Activity size={19} /> Executions</a>
         </nav>
-        <div className="sidebar-foot"><span className="env-dot" /> Local workspace <small>v0.2.0</small></div>
+        <div className="sidebar-foot"><span className="env-dot" /> Local workspace <small>v0.3.0</small></div>
       </aside>
       <main>
         <header><div><p className="eyebrow">WORKSPACE / WORKFLOWS</p><h1>Workflow Studio</h1><p className="muted">Create and manage draft automation workflows.</p></div>
@@ -119,10 +121,11 @@ export function App() {
               <small className="counter">{description.length}/400</small>
               <button className="primary" disabled={disabled || !ready || !name.trim()} type="submit"><Plus size={18}/>{busy ? "Working…" : "Create draft"}</button>
             </form>
-            <div className="note"><strong>Workflow drafts</strong><p>Drafts are not executable. Use the agent playground below to test structured decisions and simulated tools.</p></div>
+            <div className="note"><strong>Workflow drafts</strong><p>Run a draft in the execution studio using the fixed support triage graph.</p></div>
           </section>
         </div>
         <AgentPlayground />
+        <ExecutionStudio workflows={items} />
       </main>
     </div>
   );
