@@ -16,7 +16,7 @@ services:
       retries: 20
   api:
     build: ./backend
-    environment:
+    environment: &app_environment
       DB_HOST: db
       LANGSMITH_TRACING: "false"
       LANGCHAIN_TRACING_V2: "false"
@@ -30,11 +30,41 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
       interval: 5s
       timeout: 4s
       retries: 20
+    init: true
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    init: true
+  worker:
+    build: ./backend
+    environment: *app_environment
+    command: ["celery", "-A", "app.jobs.worker:celery_app", "worker", "--loglevel=INFO", "--concurrency=1", "--pool=prefork", "--hostname=flowops@%h"]
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.jobs.worker:celery_app inspect ping -d flowops@$$HOSTNAME --timeout=5"]
+      interval: 20s
+      timeout: 12s
+      retries: 5
+      start_period: 15s
+    stop_grace_period: 180s
     init: true
   frontend:
     build: ./frontend
@@ -51,3 +81,4 @@ services:
       retries: 20
 volumes:
   postgres_data:
+  redis_data:

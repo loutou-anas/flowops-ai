@@ -24,7 +24,7 @@ def run_graph(provider: Provider, provider_status: AgentStatus, ticket: str, tra
 
     def intake(state: GraphState):
         start = time.monotonic()
-        record("intake", "ok", "Bounded ticket accepted; raw text not persisted.", start)
+        record("intake", "ok", "Bounded ticket accepted; raw text not retained in the final result.", start)
         return {}
 
     def classify(state: GraphState):

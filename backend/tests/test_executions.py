@@ -119,12 +119,13 @@ class ExecutionTests(TestCase):
 
 class MigrationTests(TestCase):
     def test_valid_history(self):
-        self.assertEqual(pending_versions([]),[1,2])
-        self.assertEqual(pending_versions([1]),[2])
-        self.assertEqual(pending_versions([1,2]),[])
+        self.assertEqual(pending_versions([]),[1,2,3])
+        self.assertEqual(pending_versions([1]),[2,3])
+        self.assertEqual(pending_versions([1,2]),[3])
+        self.assertEqual(pending_versions([1,2,3]),[])
 
     def test_invalid_or_future_history(self):
-        for revisions in ([2],[1,3],[1,1],[1,2,3]):
+        for revisions in ([2],[1,3],[1,1],[1,2,3,4]):
             with self.subTest(revisions=revisions):
                 with self.assertRaises(RuntimeError):
                     pending_versions(revisions)

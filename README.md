@@ -1,7 +1,7 @@
 # FlowOps AI
 **A local-first AI agent and workflow automation engineering project.**
 
-Version 0.3.0 (Phase 2) adds a bounded LangGraph support triage workflow, conditional tool routing and persistent execution history. The workflow registry, isolated agent playground, optional local Ollama provider, restricted simulated tools and human review requirement remain. Every draft uses the same fixed support triage graph in this release; this is not a general-purpose graph editor.
+Version 0.4.0 (Phase 3) adds Celery/Redis background jobs, an explicit human-review gate, bounded retries and a persisted state-transition audit. The previous synchronous execution studio and agent playground remain available for diagnostics. All actions are fictional simulations; approval records only a reviewed recommendation in PostgreSQL.
 
 ## Windows quick start
 
@@ -15,7 +15,7 @@ docker compose up -d --build --wait
 docker compose ps
 ```
 
-Open http://127.0.0.1:5175. The API docs are at http://127.0.0.1:8002/docs. In the UI, create a draft, open Executions, run a fictional support ticket and refresh the persisted history.
+Open http://127.0.0.1:5175. The API docs are at http://127.0.0.1:8002/docs. In the UI, create a draft, open Jobs & approvals, queue a fictional ticket, wait for pending review and approve or reject the simulation.
 
 The script creates .env only if it is absent and generates a random database password. Never change the PostgreSQL password in a populated volume without a proper credential rotation. If ports conflict, edit FRONTEND_PORT/API_PORT in the local .env and update your browser URLs; the smoke script uses internal ports.
 
@@ -33,6 +33,12 @@ The script creates .env only if it is absent and generates a random database pas
 | POST | /api/v1/executions | Run the fixed graph against a draft and save outcome |
 | GET | /api/v1/executions?limit=10&offset=0 | Paginated execution history |
 | GET | /api/v1/executions/{id} | Saved result, status and trace |
+| POST | /api/v1/jobs | Queue background analysis |
+| GET | /api/v1/jobs | Paginated jobs |
+| GET | /api/v1/jobs/{id} | Result and state history |
+| POST | /api/v1/jobs/{id}/review | Explicit approval or rejection |
+| POST | /api/v1/jobs/{id}/cancel | Cancel queued/running job |
+| POST | /api/v1/jobs/{id}/retry | New linked attempt with re-entered ticket |
 
 ## Tests
 
@@ -40,7 +46,7 @@ The script creates .env only if it is absent and generates a random database pas
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\smoke_local.ps1
 ```
 
-The script runs 31 backend unit tests, 10 frontend API tests, frontend build and a create/list/delete smoke test through the proxy using PostgreSQL. In default demo mode it also verifies graph execution, persistent trace, safe tools and the audit record retained after deleting the temporary draft. The labeled smoke execution is retained. In Ollama mode, the graph inference check is manual.
+The script runs 41 backend unit tests, 14 frontend API tests, frontend build and a create/list/delete smoke test through the proxy using PostgreSQL. In default demo mode it also verifies graph execution, persistent trace, safe tools and the audit record retained after deleting the temporary draft. The labeled smoke execution is retained. In Ollama mode, the synchronous graph inference check is manual. The new background smoke test exercises real queue, worker, review and audit with either provider, retaining two labeled jobs.
 
 ## Release checkpoint
 
@@ -49,8 +55,8 @@ git check-ignore .env
 git add .
 git diff --cached --check
 git status
-git commit -m "feat: orchestrate support triage with LangGraph and execution history"
-git tag v0.3.0
+git commit -m "feat: add asynchronous workflow jobs and human review"
+git tag v0.4.0
 ```
 
 Only tag after local validation. Create an empty GitHub repo without a README before adding a remote, then push. The CI workflow runs on pushes and pull requests; a green pipeline is not claimed until it actually passes.
@@ -61,13 +67,13 @@ Only tag after local validation. Create an empty GitHub repo without a README be
 docker compose down
 ```
 
-This stops containers and retains PostgreSQL data. Do not use `docker compose down -v` unless intentionally destroying disposable data. Stop services before reverting or modifying the schema. Schema migration 2 is forward-only; back up before upgrading. Older releases refuse unexpected schema versions. See [Phase 2](docs/phase2.md) before attempting rollback. Do not overwrite .env or delete volumes as part of a routine update.
+This stops containers and retains PostgreSQL data. Do not use `docker compose down -v` unless intentionally destroying disposable data. Stop services before reverting or modifying the schema. Schema migration 3 is forward-only; back up before upgrading. Older releases refuse unexpected schema versions. See [Phase 3](docs/phase3.md) before attempting rollback. Do not overwrite .env or delete volumes as part of a routine update.
 
 Rebuild after source changes: `docker compose up -d --build --wait`.
 
 ## Scope and limitations
 
-Local development only; loopback ports and private database network. No authentication or tenant isolation, no production hardening, no automatic business actions, no paid API dependency. Executed results and bounded traces are stored, not the full raw ticket. Structured evidence may include a fictional order identifier. The isolated playground is not persisted. A crash may leave an unfinished record; no resume, retry queue, retention process or real action approval is implemented. Do not share credentials or expose these services publicly. Frontend build is a validation step; development server is the local demo. Python dependencies are pinned to the resolved Linux/Python 3.12 versions, and the frontend includes a package lock. Docker base images are version-tagged rather than pinned by digest.
+Local development only; loopback ports and private database network. No authentication or tenant isolation, no production hardening, no automatic business actions, no paid API dependency. Executed results and bounded traces are stored, not the full raw ticket. Structured evidence may include a fictional order identifier. The isolated playground is not persisted. Background jobs temporarily hold fictional tickets in PostgreSQL while queued/running and clear them on completion, failure or cancellation. Redis receives only job IDs. Crash-interrupted jobs can be cancelled and retried with a newly entered ticket (three total attempts); there is no automatic reconciliation, authentication, real action integration or retention policy. Do not share credentials or expose these services publicly. Frontend build is a validation step; development server is the local demo. Python dependencies are pinned to the resolved Linux/Python 3.12 versions, and the frontend includes a package lock. Docker base images are version-tagged rather than pinned by digest.
 
 See [architecture](docs/architecture.md).
 
@@ -78,3 +84,7 @@ The default provider is deliberately non-AI: deterministic fixture rules. Option
 ## Workflow execution
 
 See [Phase 2 upgrade, architecture and verification](docs/phase2.md).
+
+## Background jobs and review
+
+See [Phase 3 upgrade, security boundaries and acceptance tests](docs/phase3.md).

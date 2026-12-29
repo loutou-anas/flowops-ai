@@ -4,6 +4,10 @@ services:
     environment:
       FLOWOPS_AGENT_PROVIDER: ollama
       FLOWOPS_OLLAMA_MODEL: qwen2.5:1.5b
+  worker:
+    environment:
+      FLOWOPS_AGENT_PROVIDER: ollama
+      FLOWOPS_OLLAMA_MODEL: qwen2.5:1.5b
   ollama:
     image: ollama/ollama:latest
     environment:

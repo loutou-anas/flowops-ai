@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Activity, ArrowLeft, ArrowRight, Database, GitBranch, Layers, Plus, RefreshCw, Trash2, Workflow as WorkflowIcon } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Database, GitBranch, Layers, Plus, RefreshCw, ShieldCheck, Trash2, Workflow as WorkflowIcon } from "lucide-react";
 import { createWorkflow, deleteWorkflow, listWorkflows, request, type Health, type Workflow } from "./api";
 
 import { AgentPlayground } from "./AgentPlayground";
 import { ExecutionStudio } from "./ExecutionStudio";
+import { JobStudio } from "./JobStudio";
 
 const PAGE_SIZE = 20;
 
@@ -87,8 +88,9 @@ export function App() {
           <a href="#system"><Activity size={19} /> System status</a>
           <a href="#agent"><GitBranch size={19} /> Agent playground</a>
           <a href="#executions"><Activity size={19} /> Executions</a>
+          <a href="#jobs"><ShieldCheck size={19} /> Jobs & approvals</a>
         </nav>
-        <div className="sidebar-foot"><span className="env-dot" /> Local workspace <small>v0.3.0</small></div>
+        <div className="sidebar-foot"><span className="env-dot" /> Local workspace <small>v0.4.0</small></div>
       </aside>
       <main>
         <header><div><p className="eyebrow">WORKSPACE / WORKFLOWS</p><h1>Workflow Studio</h1><p className="muted">Create and manage draft automation workflows.</p></div>
@@ -126,6 +128,7 @@ export function App() {
         </div>
         <AgentPlayground />
         <ExecutionStudio workflows={items} />
+        <JobStudio workflows={items} />
       </main>
     </div>
   );

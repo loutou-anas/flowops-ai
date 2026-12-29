@@ -1,7 +1,7 @@
 """Ordered, transactional, forward-only PostgreSQL schema migrations."""
 from .db import connection
 
-VERSION = 2
+VERSION = 3
 MIGRATIONS = {
     1: (
         """CREATE TABLE workflows (
@@ -36,6 +36,46 @@ MIGRATIONS = {
         )""",
         "CREATE INDEX executions_created_at_idx ON executions (created_at DESC, id)",
         "CREATE INDEX executions_workflow_idx ON executions (workflow_id)",
+    ),
+
+    3: (
+        """CREATE TABLE jobs (
+            id UUID PRIMARY KEY,
+            workflow_id UUID REFERENCES workflows(id) ON DELETE SET NULL,
+            workflow_name VARCHAR(80) NOT NULL,
+            status VARCHAR(20) NOT NULL CHECK (status IN
+                ('queued','running','pending_review','approved','rejected','failed','cancelled')),
+            ticket VARCHAR(2000),
+            attempt SMALLINT NOT NULL DEFAULT 1 CHECK (attempt BETWEEN 1 AND 3),
+            retry_of UUID UNIQUE REFERENCES jobs(id),
+            result JSONB,
+            trace JSONB NOT NULL DEFAULT '[]'::jsonb CHECK(jsonb_typeof(trace)='array'),
+            error VARCHAR(200),
+            simulated_action VARCHAR(40),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            started_at TIMESTAMPTZ,
+            reviewed_at TIMESTAMPTZ,
+            CHECK ((status IN ('queued','running')) = (ticket IS NOT NULL)),
+            CHECK (ticket IS NULL OR length(trim(ticket)) BETWEEN 8 AND 2000),
+            CHECK ((status IN ('pending_review','approved','rejected')) = (result IS NOT NULL)),
+            CHECK ((status='failed') = (error IS NOT NULL)),
+            CHECK ((status IN ('approved','rejected')) = (reviewed_at IS NOT NULL)),
+            CHECK ((status='approved' AND simulated_action='record_reviewed_recommendation'
+                    AND simulated_action IS NOT NULL)
+                OR (status<>'approved' AND simulated_action IS NULL)),
+            CHECK ((attempt=1 AND retry_of IS NULL) OR (attempt>1 AND retry_of IS NOT NULL))
+        )""",
+        """CREATE TABLE job_events (
+            id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            job_id UUID NOT NULL REFERENCES jobs(id),
+            status VARCHAR(20) NOT NULL CHECK (status IN
+                ('queued','running','pending_review','approved','rejected','failed','cancelled')),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "CREATE INDEX jobs_created_at_idx ON jobs(created_at DESC,id)",
+        "CREATE INDEX jobs_workflow_idx ON jobs(workflow_id)",
+        "CREATE INDEX job_events_job_idx ON job_events(job_id,id)",
     ),
 }
 

@@ -45,7 +45,7 @@ class APITests(unittest.TestCase):
         app.dependency_overrides.clear()
 
     def test_health(self):
-        self.assertEqual(self.client.get("/health").json()["version"], "0.3.0")
+        self.assertEqual(self.client.get("/health").json()["version"], "0.4.0")
 
     def test_ready(self):
         self.assertEqual(self.client.get("/ready").status_code, 200)

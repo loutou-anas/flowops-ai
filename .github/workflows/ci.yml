@@ -28,6 +28,7 @@ jobs:
         run: |
           python3 scripts/smoke.py
           python3 scripts/evaluate_agent.py
+          python3 scripts/smoke_jobs.py
       - name: Diagnostics on failure
         if: failure()
         run: docker compose logs --tail=100

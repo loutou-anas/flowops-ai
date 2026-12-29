@@ -12,7 +12,9 @@ class WorkflowRepository:
             ).fetchone()["version"]
             conn.execute("SELECT id FROM workflows LIMIT 0")
             conn.execute("SELECT id FROM executions LIMIT 0")
-            return version == 2
+            conn.execute("SELECT id FROM jobs LIMIT 0")
+            conn.execute("SELECT id FROM job_events LIMIT 0")
+            return version == 3
 
     def list(self, limit: int, offset: int):
         with connection() as conn:

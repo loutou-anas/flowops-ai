@@ -29,3 +29,11 @@ These are software and deterministic fixture checks, not independent LLM perform
 - After upgrading a Phase 1 instance, confirm previously existing drafts remain and schema versions 1 and 2 exist.
 - Evidence and node logs are bounded; raw ticket text is intentionally not stored as a separate field. Fictional order references can appear in results.
 - Test reports do not establish real-world model accuracy or production readiness.
+
+## Phase 3 expectations
+
+- 41 backend unit/contract tests; 14 frontend API tests; TypeScript/Vite build.
+- Actual queue and worker smoke: two labeled jobs, pending_review before any simulated action, one approve, one reject, duplicate review returns 409, audit persists following draft deletion.
+- Unit tests cover duplicate deliveries, failed model/queue, cancellation during inference, bounded retry chain, input validation and state conflicts.
+- Check schema migration 3 preserves the prior workflow and execution rows. Inspect worker logs and Redis ping.
+- Use fictional data only; local review is not authenticated. A process/broker/DB interruption can leave queued/running job; cancel and explicitly retry. Do not claim exactly-once execution or automatic crash recovery.
