@@ -36,7 +36,7 @@ def run(base):
     workflow=None
     marker=uuid4().hex[:10]
     try:
-        assert call("/health")["version"]=="0.5.0"
+        assert call("/health")["version"]=="0.6.0"
         assert call("/ready")["status"]=="ready"
         call("/api/v1/jobs",expect=401)
         for role in ("admin","operator","reviewer"):
@@ -52,7 +52,7 @@ def run(base):
         admin,operator,reviewer=(tokens[k] for k in ("admin","operator","reviewer"))
         print("Passed: liveness, readiness, authentication and role identity.")
         call("/api/v1/workflows","POST",{"name":"Forbidden draft"},reviewer,403)
-        workflow=call("/api/v1/workflows","POST",{"name":"Phase 4 smoke "+marker},operator,201)
+        workflow=call("/api/v1/workflows","POST",{"name":"FlowOps smoke "+marker},operator,201)
         assert any(w["id"]==workflow["id"] for w in call("/api/v1/workflows",token=reviewer)["items"])
         call("/api/v1/workflows/"+workflow["id"],"DELETE",token=operator,expect=403)
         status=call("/api/v1/agents/status",token=operator)
@@ -111,7 +111,7 @@ def run(base):
                 repo.disable(account_id)
     if tokens:
         call("/api/v1/auth/me",token=tokens["admin"],expect=401)
-    print("Phase 4 integration passed. Labeled smoke audit rows retained; test accounts disabled.")
+    print("Authenticated integration passed. Labeled smoke audit rows retained; test accounts disabled.")
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()

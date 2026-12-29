@@ -13,7 +13,7 @@ class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs): return None
 
 OPENER=build_opener(ProxyHandler({}),NoRedirect())
-BASES={"http://127.0.0.1:5175","http://localhost:5175","http://127.0.0.1:8002","http://localhost:8002","http://frontend:5173","http://api:8000"}
+BASES={"http://127.0.0.1:5175","http://localhost:5175","http://127.0.0.1:8002","http://localhost:8002","http://frontend:5173","http://api:8000","http://127.0.0.1:8088","http://localhost:8088"}
 def call(base,path,body=None,token=None):
     headers={"Content-Type":"application/json"}
     if token: headers["Authorization"]="Bearer "+token

@@ -1,0 +1,41 @@
+# Production-style LOCAL release. Compose >= 2.24.4 for !override.
+# The database, Redis and model volumes are the existing named volumes.
+services:
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.release
+    ports: !reset []
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.release
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.release
+    ports: !override
+      - "127.0.0.1:${RELEASE_PORT:-8088}:5173"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=32m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/ready"]
+      interval: 5s
+      timeout: 4s
+      retries: 20

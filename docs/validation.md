@@ -46,3 +46,12 @@ These are software and deterministic fixture checks, not independent LLM perform
 - PostgreSQL-compatible PGlite SQL integration passed: migrate populated schema v3 to v4; preserve legacy actor nulls; create/reset/disable accounts; submit, claim, approve/reject, cancel/retry; actor attribution and aggregate metrics.
 - YAML and dashboard JSON parse; ZIP overlay includes only modified/new project files.
 - Docker Desktop, Redis/Celery integration with real Ollama, actual PostgreSQL container, Grafana/Prometheus image startup, PowerShell scripts and GitHub Actions still need local verification. No real LLM score claimed for the expanded suite.
+
+## Phase 5 release candidate authoring verification
+
+- 52 backend unit/contract tests, 17 frontend unit tests, and 4 evaluation comparison unit tests.
+- Frontend TypeScript and Vite build passed.
+- Phase 5 changes the runtime packaging, not the graph or fixture labels.
+- Existing Phase 4 local report: 19/31 complete fixture matches, 0 runtime errors, 31/31 review-required, 7 blocked tool requests, mean latency 2978.7 ms.
+- Docker, NGINX container startup, actual PostgreSQL/Redis/Celery integration, live monitoring and Windows PowerShell acceptance are pending on the target laptop. The phase5.md procedure covers these checks.
+- No new model score, security certification, Internet-facing deployment or production readiness claim.

@@ -27,9 +27,24 @@ jobs:
       - name: Database and proxy smoke test
         run: |
           docker compose exec -T api python - --base http://frontend:5173 < scripts/smoke_phase4.py
+      - name: Evaluation comparison unit tests
+        run: python3 -m unittest discover -s scripts -p 'test_compare_evaluations.py' -v
+      - name: Build and start local release overlay
+        run: |
+          docker compose -f compose.yaml -f compose.release.yaml config --quiet
+          docker compose -f compose.yaml -f compose.release.yaml up -d --build --wait --wait-timeout 180
+      - name: Verify release port isolation and NGINX
+        run: |
+          api=$(docker compose -f compose.yaml -f compose.release.yaml ps -q api)
+          docker inspect --format '{{json .NetworkSettings.Ports}}' "$api" | python3 -c "import json,sys; assert not any((json.load(sys.stdin) or {}).values())"
+          docker compose -f compose.yaml -f compose.release.yaml exec -T frontend nginx -t
+      - name: Release gateway and authenticated worker integration
+        run: |
+          docker compose -f compose.yaml -f compose.release.yaml exec -T api python - < scripts/smoke_release.py
+          docker compose -f compose.yaml -f compose.release.yaml exec -T api python - --base http://frontend:5173 < scripts/smoke_phase4.py
       - name: Diagnostics on failure
         if: failure()
         run: docker compose logs --tail=100
       - name: Clean disposable environment
         if: always()
-        run: docker compose down -v --remove-orphans
+        run: docker compose -f compose.yaml -f compose.release.yaml down -v --remove-orphans

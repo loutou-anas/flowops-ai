@@ -13,7 +13,7 @@ from .auth.routes import router as auth_router
 from .auth.security import UserDep, WriterDep, AdminDep, secret
 from .schemas import Workflow, WorkflowCreate, WorkflowPage
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 logger = logging.getLogger("flowops")
 app = FastAPI(title="FlowOps AI", version=VERSION, description="Local workflow registry, restricted support-ticket agent, LangGraph orchestration, execution history and asynchronous human-review jobs. No autonomous business actions.")
 Repo = Annotated[WorkflowRepository, Depends(get_repository)]

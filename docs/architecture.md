@@ -1,4 +1,4 @@
-# Architecture (Phase 4)
+# Architecture (v0.6.0)
 
 Browser -> React/Vite (127.0.0.1:5175) -> same-origin Vite proxy -> FastAPI (127.0.0.1:8002) -> PostgreSQL (private Docker network).
 
@@ -11,7 +11,7 @@ No public network exposure or external tool execution. Phase 4 adds local accoun
 - Phase 2 (implemented): orchestrated workflows and durable execution records.
 - Phase 3 (implemented): explicit local review, simulated action audit and background jobs; real integrations remain out of scope.
 - Phase 4 (implemented): local role authorization, actor audit, aggregate observability and expanded fixture diagnostics.
-- Phase 5: controlled cloud deployment.
+- Phase 5: production-style local deployment; actual cloud hosting remains future work.
 
 ## Agent request flow
 
@@ -77,3 +77,22 @@ flowchart LR
 ```
 
 Account passwords are Argon2id hashes; access tokens are signed with an independent generated secret. The API reloads active status, token version and role from PostgreSQL per request. Actor attribution is stored with the transition in one transaction. Worker events have no human actor. Previous rows remain readable with null attribution. UI restriction is supplementary; API roles are authoritative. All roles read the shared local workspace. Prometheus scrapes aggregate API HTTP metrics and PostgreSQL job counts; Grafana provides a separately authenticated dashboard. This is not production multi-user deployment or distributed tracing.
+
+
+## Phase 5 — release runtime
+
+```mermaid
+flowchart LR
+    Browser[Browser on localhost:8088] --> NGINX[NGINX: static React + API reverse proxy]
+    NGINX --> API[Private FastAPI]
+    API --> DB[(PostgreSQL)]
+    API --> Redis[(Redis)]
+    Redis --> Worker[Celery]
+    API --> Ollama[Optional Ollama]
+    Worker --> Ollama
+    Worker --> DB
+    Prometheus[Prometheus localhost:9095] --> API
+    Grafana[Grafana localhost:3005] --> Prometheus
+```
+
+The frontend build uses Node only in its build stage; the runtime serves compiled assets via non-root NGINX. The API and worker use the same runtime-only Python build and private network. All three app containers run non-root with read-only root filesystems, limited writable temporary space and dropped Linux capabilities. Database, Redis and optional model/monitoring volumes are unchanged. The same-origin gateway forwards only /api/v1/, /health and /ready, applies a 64 KiB request limit and browser security headers. Prometheus still reaches internal /metrics. The release is loopback-only, with no TLS, real integrations, cloud deployment or external identity provider. No new migration is introduced. See phase5.md for operations.

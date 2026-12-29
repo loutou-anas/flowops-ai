@@ -94,7 +94,7 @@ export function App({user,onLogout}: {user:User;onLogout:()=>void}) {
           <a href="#executions"><Activity size={19} /> Executions</a>
           <a href="#jobs"><ShieldCheck size={19} /> Jobs & approvals</a>
         </nav>
-        <div className="account-box"><strong>{user.username}</strong><span className="run-status job-approved">{user.role}</span><button className="secondary" onClick={onLogout}>Sign out</button></div><div className="sidebar-foot"><span className="env-dot" /> Local workspace <small>v0.5.0</small></div>
+        <div className="account-box"><strong>{user.username}</strong><span className="run-status job-approved">{user.role}</span><button className="secondary" onClick={onLogout}>Sign out</button></div><div className="sidebar-foot"><span className="env-dot" /> Local workspace <small>v0.6.0</small></div>
       </aside>
       <main>
         <header><div><p className="eyebrow">WORKSPACE / WORKFLOWS</p><h1>Workflow Studio</h1><p className="muted">Create and manage draft automation workflows.</p></div>
