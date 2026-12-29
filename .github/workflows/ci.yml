@@ -25,7 +25,9 @@ jobs:
           docker compose exec -T frontend npm test
           docker compose exec -T frontend npm run build
       - name: Database and proxy smoke test
-        run: python3 scripts/smoke.py
+        run: |
+          python3 scripts/smoke.py
+          python3 scripts/evaluate_agent.py
       - name: Diagnostics on failure
         if: failure()
         run: docker compose logs --tail=100

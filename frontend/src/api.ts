@@ -8,9 +8,9 @@ export type Workflow = {
 export type WorkflowPage = { items: Workflow[]; total: number; limit: number; offset: number };
 export type Health = { status: string; service: string; version: string };
 
-export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestInit = {}, timeoutMs = 8000): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(path, {
       ...options,

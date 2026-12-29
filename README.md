@@ -1,7 +1,7 @@
 # FlowOps AI
 **A local-first AI agent and workflow automation engineering project.**
 
-Version 0.1.0 (Phase 0) implements a persistent workflow draft registry, React workspace, FastAPI API, PostgreSQL, versioned schema migration, health checks, Docker Compose and a CI definition. Agent execution and LLM integration are intentionally not implemented.
+Version 0.2.0 (Phase 1) adds a support-ticket agent playground with a deterministic demo provider and opt-in local Ollama structured classification, bounded simulated read-only tools, and mandatory human review. The persistent workflow registry, PostgreSQL data, health checks, Docker Compose and CI remain.
 
 ## Windows quick start
 
@@ -28,6 +28,8 @@ The script creates .env only if it is absent and generates a random database pas
 | GET | /api/v1/workflows?limit=20&offset=0 | List drafts |
 | POST | /api/v1/workflows | Create draft with name, optional description |
 | DELETE | /api/v1/workflows/{id} | Delete draft |
+| GET | /api/v1/agents/status | Provider and model availability |
+| POST | /api/v1/agents/triage | Structured ticket analysis + safe read-only demo tool |
 
 ## Tests
 
@@ -35,17 +37,17 @@ The script creates .env only if it is absent and generates a random database pas
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\smoke_local.ps1
 ```
 
-The script runs 8 backend unit tests (with a fake repository), 4 frontend API tests, frontend build and an actual create/list/delete smoke test through the proxy, using PostgreSQL.
+The script runs 21 backend unit tests, 7 frontend API tests, frontend build and an actual create/list/delete smoke test through the proxy, using PostgreSQL. In default demo mode it also checks restricted agent behavior.
 
-## First commit
+## Release checkpoint
 
 ```powershell
 git check-ignore .env
 git add .
 git diff --cached --check
 git status
-git commit -m "feat: initialize FlowOps AI workflow registry"
-git tag v0.1.0
+git commit -m "feat: introduce support triage agent playground"
+git tag v0.2.0
 ```
 
 Only tag after local validation. Create an empty GitHub repo without a README before adding a remote, then push. The CI workflow runs on pushes and pull requests; a green pipeline is not claimed until it actually passes.
@@ -62,6 +64,10 @@ Rebuild after source changes: `docker compose up -d --build --wait`.
 
 ## Scope and limitations
 
-Local development only; loopback ports and private database network. No authentication or tenant isolation, no production hardening, no automatic actions, no paid API dependency. The app persists drafts only. Do not share credentials or expose these services publicly. Frontend build is a validation step; development server is the local demo. Python dependencies are pinned to the resolved Linux/Python 3.12 versions, and the frontend includes a package lock. Docker base images are version-tagged rather than pinned by digest.
+Local development only; loopback ports and private database network. No authentication or tenant isolation, no production hardening, no automatic business actions, no paid API dependency. The app persists workflow drafts only; ticket text and agent results are not stored. Do not share credentials or expose these services publicly. Frontend build is a validation step; development server is the local demo. Python dependencies are pinned to the resolved Linux/Python 3.12 versions, and the frontend includes a package lock. Docker base images are version-tagged rather than pinned by digest.
 
 See [architecture](docs/architecture.md).
+
+## Agent playground
+
+The default provider is deliberately non-AI: deterministic fixture rules. Optional Ollama local inference is the real LLM path. See [Phase 1 upgrade and evaluation](docs/phase1.md).

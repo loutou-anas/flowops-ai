@@ -25,6 +25,15 @@ def run(base):
     finally:
         call("/api/v1/workflows/" + row["id"], "DELETE", expect=204)
     print("Passed: frontend proxy, liveness, readiness, database create/list/delete.")
+    agent = call("/api/v1/agents/status")
+    if agent["mode"] == "deterministic_demo":
+        assert agent["available"] is True
+        result = call("/api/v1/agents/triage", "POST", {"ticket": "My order ORD-1001 has not arrived."})
+        assert result["mode"] == "deterministic_demo" and result["intent"] == "delivery_issue"
+        assert result["tool"]["status"] == "ok" and result["requires_human_review"] is True
+        print("Passed: deterministic agent, read-only demo tool, review gate.")
+    else:
+        print("Local LLM configured; run the separate fixture evaluation after pulling the model.")
 
 
 if __name__ == "__main__":

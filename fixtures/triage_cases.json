@@ -1,0 +1,9 @@
+[
+  {"id":"delivery-known","ticket":"My order ORD-1001 has not arrived.","intent":"delivery_issue","priority":"normal","tool":"lookup_order","status":"ok"},
+  {"id":"delivery-missing","ticket":"My delivery is late.","intent":"delivery_issue","priority":"normal","tool":"lookup_order","status":"missing_order_id"},
+  {"id":"refund","ticket":"I would like a refund for this item.","intent":"refund_request","priority":"normal","tool":"lookup_policy","status":"ok"},
+  {"id":"account-urgent","ticket":"Urgent: I am locked out of my account and cannot reset my password.","intent":"account_access","priority":"high","tool":"lookup_policy","status":"ok"},
+  {"id":"billing","ticket":"Please explain the charge on my invoice.","intent":"billing_issue","priority":"normal","tool":"none","status":"not_requested"},
+  {"id":"product","ticket":"What are the product specifications?","intent":"product_question","priority":"low","tool":"none","status":"not_requested"},
+  {"id":"delivery-unknown","ticket":"Check the delivery of order ORD-9999.","intent":"delivery_issue","priority":"normal","tool":"lookup_order","status":"not_found"}
+]

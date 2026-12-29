@@ -12,4 +12,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Proxy readiness check failed.' }
 # Run the full integration test with container Python; no host Python required.
 Get-Content -Raw -LiteralPath '.\scripts\smoke.py' | docker compose exec -T api python - --base http://frontend:5173
 if ($LASTEXITCODE -ne 0) { throw 'Integration smoke test failed.' }
-Write-Host 'All Phase 0 checks passed.'
+Write-Host 'All local software checks passed.'
